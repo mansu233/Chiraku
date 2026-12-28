@@ -35,6 +35,11 @@ service cloud.firestore {
           && kind in ['goals', 'tasks', 'journal', 'parked'];
       }
 
+      // Parent PIN (scrambled)
+      match /settings/pin {
+        allow read, write: if isApproved() && request.auth.uid == userId;
+      }
+
       // Child profiles: only their own parent (the admin cannot see them in the app)
       match /children/{childId} {
         allow read, delete: if isApproved() && request.auth.uid == userId;

@@ -60,3 +60,7 @@ nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-wi
 .password button { width: 76px; flex: none; background: var(--soft); color: var(--blue); }
 #submit { margin-top: 14px; }
 .link { background: none; color: var(--blue); text-decoration: underline; }
+
+#pinBox { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; background: #13314bcc; }
+#pinForm { width: 100%; max-width: 340px; text-align: center; }
+#pinInput { text-align: center; font-size: 24px; }

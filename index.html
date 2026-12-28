@@ -6,7 +6,7 @@
   <title>Chiraku</title>
   <link rel="icon" href="favicon-32.png?v=2">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header>
@@ -66,6 +66,10 @@
           <button>Add child</button>
         </form>
       </section>
+      <section id="pinSection" hidden>
+        <h2>Parent PIN</h2>
+        <button id="setPin" class="plain">Set or change PIN</button>
+      </section>
       <section id="admin" hidden>
         <h2>Waiting for approval</h2>
         <div id="pending"></div>
@@ -73,6 +77,17 @@
       <button id="logout" class="plain">Log out</button>
     </div>
   </main>
+
+  <div id="pinBox" hidden role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <form id="pinForm" autocomplete="off">
+      <h3 id="pinTitle"></h3>
+      <p id="pinError" class="error"></p>
+      <input id="pinInput" type="password" aria-labelledby="pinTitle" autocomplete="off">
+      <button>OK</button>
+      <button type="button" id="pinCancel" class="plain">Cancel</button>
+      <button type="button" id="pinForgot" class="link">Forgot PIN?</button>
+    </form>
+  </div>
 
   <nav id="nav" hidden>
     <button data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>

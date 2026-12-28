@@ -1,9 +1,11 @@
 import { auth, db } from "./firebase-config.js";
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail }
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
+  EmailAuthProvider, reauthenticateWithCredential }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { openSpace, closeSpace, KINDS } from "./space.js";
+import { ask, newPin, savedPin, matches } from "./pin.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $("message").textContent = text; };
@@ -16,6 +18,80 @@ let view = null;      // null = my own space, or { id, child, reading }
 let tab = "home";
 let showTab = null;
 let kids = [];
+
+// Remembers that this phone is in a child's space, so a refresh does not unlock it
+const LOCK = "chiraku-lock";
+function readLock() {
+  try {
+    const lock = JSON.parse(localStorage.getItem(LOCK));
+    return lock && me && lock.uid === me.uid ? lock.childId : null;
+  } catch { return null; }
+}
+function saveLock(childId) {
+  try {
+    if (childId) localStorage.setItem(LOCK, JSON.stringify({ uid: me.uid, childId }));
+    else localStorage.removeItem(LOCK);
+  } catch { /* storage blocked: the PIN still works until a refresh */ }
+}
+
+async function openForChild(id, child) {
+  try {
+    if (!(await savedPin(me.uid)) && !(await newPin(me.uid))) return;
+    saveLock(id);
+    go({ id, child, reading: false });
+  } catch (error) {
+    fail(error);
+  }
+}
+
+let asking = false;
+async function backToParent() {
+  if (!view || view.reading) return go(null);
+  if (asking) return;
+  asking = true;
+  try {
+    const hash = await savedPin(me.uid);
+    let error = "";
+    while (hash) {
+      const pin = await ask("Parent PIN", { forgot: true, error });
+      if (pin === null) return;
+      if (pin === "forgot") {
+        const password = await ask("Type the account password", { digits: false });
+        if (!password) return;
+        await reauthenticateWithCredential(me, EmailAuthProvider.credential(me.email, password));
+        saveLock(null);
+        go(null);
+        await newPin(me.uid);
+        return;
+      }
+      if (await matches(me.uid, pin, hash)) break;
+      error = "Wrong PIN.";
+    }
+    saveLock(null);
+    go(null);
+  } catch (error) {
+    alert(error.code === "auth/invalid-credential" ? "Wrong password." : "Error: " + (error.code || error.message));
+  } finally {
+    asking = false;
+  }
+}
+
+// After a refresh, go straight back to the locked child
+async function restore() {
+  const id = readLock();
+  if (!id || !approved) return go(null);
+  $("nav").hidden = $("familyTab").hidden = $("alerts").hidden = true;
+  try {
+    const snap = await getDoc(doc(db, "users", me.uid, "children", id));
+    if (snap.exists()) return go({ id, child: snap.data(), reading: false });
+    saveLock(null);
+    go(null);
+  } catch (error) {
+    fail(error);
+  }
+}
+
+$("setPin").onclick = () => newPin(me.uid).then((saved) => saved && alert("PIN saved.")).catch(fail);
 
 function stop(key) {
   if (stops[key]) stops[key]();
@@ -93,7 +169,7 @@ $("forgot").onclick = () => {
 };
 
 $("logout").onclick = () => signOut(auth);
-$("back").onclick = () => go(null);
+$("back").onclick = backToParent;
 document.querySelectorAll("nav button").forEach((b) => { b.onclick = () => select(b.dataset.tab); });
 
 function select(name) {
@@ -142,6 +218,7 @@ onAuthStateChanged(auth, async (user) => {
   $("nav").hidden = true;
   $("welcome").textContent = "";
   ["children", "pending", "alerts"].forEach((id) => $(id).replaceChildren());
+  $("pinBox").hidden = true;
   if (!user) { $("authForm").reset(); return setMode(false); }
 
   say("Loading your account...");
@@ -171,13 +248,13 @@ function showProfile(profile, changed) {
   else if (profile.status === "rejected") $("welcome").textContent = "Sorry, your request was not approved.";
   else $("welcome").textContent = "Thank you, " + profile.name + ". Please wait for admin approval.";
 
-  $("family").hidden = !approved;
+  $("family").hidden = $("pinSection").hidden = !approved;
   if (!approved) stop("children");
   else if (!stops.children) showChildren();
   if (isAdmin && !stops.pending) showPending();
   if (!isAdmin) stop("pending");
   $("admin").hidden = !isAdmin;
-  if (changed) go(null);
+  if (changed) restore();
 }
 
 async function removeChild(id, name) {
@@ -215,7 +292,7 @@ function showChildren() {
         ["We talked", () => updateDoc(item.ref, { needsTalk: false }).catch(fail)]
       ]));
       $("children").append(card(child.name + " (" + (child.view === "kids" ? "Kids" : "Juniors") + ")", [
-        ["Open for " + child.name, () => go({ id, child, reading: false })],
+        ["Open for " + child.name, () => openForChild(id, child)],
         ["Read entries", () => go({ id, child, reading: true })],
         ["Remove", () => removeChild(id, child.name), "plain"]
       ]));
