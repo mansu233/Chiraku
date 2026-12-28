@@ -156,10 +156,16 @@ export function openSpace(path, mode, reading) {
 
   function fill(name, items, empty, draw) {
     lists[name].replaceChildren();
-    if (!items.length) lists[name].append(el("p", empty));
+    if (!items.length) lists[name].append(el("p", empty, "empty"));
     items.forEach((item) => {
       const card = el("div", "", "card");
       draw(card, item);
+      const buttons = [...card.querySelectorAll(":scope > button")];
+      if (buttons.length) {
+        const row = el("div", "", "actions");
+        row.append(...buttons);
+        card.append(row);
+      }
       lists[name].append(card);
     });
   }

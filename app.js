@@ -26,13 +26,16 @@ function card(text, buttons) {
   const box = document.createElement("div");
   box.className = "card";
   box.textContent = text;
+  const row = document.createElement("div");
+  row.className = "actions";
   for (const [label, action, style] of buttons) {
     const button = document.createElement("button");
     button.textContent = label;
     button.className = style || "";
     button.onclick = action;
-    box.append(button);
+    row.append(button);
   }
+  box.append(row);
   return box;
 }
 
@@ -90,6 +93,7 @@ onAuthStateChanged(auth, async (user) => {
   ["profile", "children", "pending"].forEach(stop);
   closeSpace();
   me = user;
+  document.body.classList.toggle("inside", !!user);
   approved = isAdmin = false;
   view = null;
   kids = [];
