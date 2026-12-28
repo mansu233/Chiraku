@@ -25,35 +25,45 @@
   </form>
 
   <main id="account" hidden>
+    <button id="back" class="plain" hidden>← Back to parent</button>
     <p id="welcome"></p>
+    <h2 id="viewTitle"></h2>
+    <div id="alerts"></div>
 
-    <section id="family" hidden>
-      <h2>My children</h2>
-      <div id="children"></div>
-      <form id="childForm">
-        <input id="childName" placeholder="Child's name" maxlength="40" required>
-        <select id="childView">
-          <option value="kids">Kids (6–9)</option>
-          <option value="juniors">Juniors (10–17)</option>
-        </select>
-        <button>Add child</button>
-      </form>
-    </section>
-
-    <section id="childHome" hidden>
-      <h2 id="childHello"></h2>
-      <p>Your journal is coming soon. 🪶</p>
+    <div id="childTools" hidden>
       <p class="note">Your parents can read what you write here.</p>
-      <button id="back" class="plain">Back to parent</button>
-    </section>
+      <button id="talk" class="plain">🗣️ I need to talk</button>
+    </div>
 
-    <section id="admin" hidden>
-      <h2>Waiting for approval</h2>
-      <div id="pending"></div>
-    </section>
+    <div id="space"></div>
 
-    <button id="logout" class="plain">Log out</button>
+    <div id="familyTab">
+      <section id="family" hidden>
+        <h2>My children</h2>
+        <div id="children"></div>
+        <form id="childForm">
+          <input id="childName" placeholder="Child's name" maxlength="40" required>
+          <select id="childView">
+            <option value="kids">Kids (6–9)</option>
+            <option value="juniors">Juniors (10–17)</option>
+          </select>
+          <button>Add child</button>
+        </form>
+      </section>
+      <section id="admin" hidden>
+        <h2>Waiting for approval</h2>
+        <div id="pending"></div>
+      </section>
+      <button id="logout" class="plain">Log out</button>
+    </div>
   </main>
+
+  <nav id="nav" hidden>
+    <button data-tab="home">🏠<br>Home</button>
+    <button data-tab="journal">📖<br>Journal</button>
+    <button data-tab="goals">🎯<br>Goals</button>
+    <button data-tab="family" id="familyButton">👨‍👩‍👧<br>Family</button>
+  </nav>
 
   <script type="module" src="app.js"></script>
 </body>

@@ -29,6 +29,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['approved', 'rejected'];
 
+      // My own goals, tasks, journal and parked thoughts
+      match /{kind}/{itemId} {
+        allow read, write: if isApproved() && request.auth.uid == userId
+          && kind in ['goals', 'tasks', 'journal', 'parked'];
+      }
+
       // Child profiles: only their own parent (the admin cannot see them in the app)
       match /children/{childId} {
         allow read, delete: if isApproved() && request.auth.uid == userId;
@@ -37,6 +43,14 @@ service cloud.firestore {
           && request.resource.data.name is string
           && request.resource.data.name.size() <= 40
           && request.resource.data.view in ['kids', 'juniors'];
+        allow update: if isApproved() && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['needsTalk'])
+          && request.resource.data.needsTalk is bool;
+
+        match /{kind}/{itemId} {
+          allow read, write: if isApproved() && request.auth.uid == userId
+            && kind in ['goals', 'tasks', 'journal', 'parked'];
+        }
       }
     }
   }

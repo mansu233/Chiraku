@@ -1,13 +1,21 @@
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where }
+import { doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { openSpace, closeSpace, KINDS } from "./space.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $("message").textContent = text; };
 const fail = (error) => say("Error: " + (error.code || error.message));
 let stops = {};
+let me = null;        // the logged-in parent
+let approved = false;
+let isAdmin = false;
+let view = null;      // null = my own space, or { id, child, reading }
+let tab = "home";
+let showTab = null;
+let kids = [];
 
 function stop(key) {
   if (stops[key]) stops[key]();
@@ -42,26 +50,54 @@ $("register").onclick = () => {
 };
 
 $("logout").onclick = () => signOut(auth);
-$("back").onclick = () => showChild(null);
+$("back").onclick = () => go(null);
+document.querySelectorAll("nav button").forEach((b) => { b.onclick = () => select(b.dataset.tab); });
 
-function showChild(child) {
-  $("childHome").hidden = !child;
-  $("family").hidden = !!child;
-  $("logout").hidden = !!child;
-  $("admin").hidden = !!child || !stops.pending;
-  $("welcome").hidden = !!child;
-  if (child) $("childHello").textContent = "Hello, " + child.name + "!";
+function select(name) {
+  tab = name;
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("picked", b.dataset.tab === name));
+  if (showTab) showTab(name);
+  $("familyTab").hidden = !!view || (approved && name !== "family");
 }
+
+// Switch between my space, a child using theirs, and reading a child's space
+function go(next) {
+  view = next;
+  const reading = !!(view && view.reading);
+  $("back").hidden = !view;
+  $("nav").hidden = !approved || reading;
+  $("familyButton").hidden = !!view;
+  $("childTools").hidden = !view || reading;
+  $("viewTitle").textContent = !view ? "" : reading ? view.child.name + "'s entries" : "Hello, " + view.child.name + "!";
+  $("welcome").hidden = !!view;
+  $("alerts").hidden = !!view;
+  showTab = null;
+  closeSpace();
+  if (approved) {
+    const path = view ? ["users", me.uid, "children", view.id] : ["users", me.uid];
+    showTab = openSpace(path, view ? view.child.view : "adult", reading);
+  }
+  select("home");
+}
+
+$("talk").onclick = () => {
+  updateDoc(doc(db, "users", me.uid, "children", view.id), { needsTalk: true })
+    .catch(fail);
+  alert("Your parent will see this. Please also tell a grown-up you trust now.");
+};
 
 onAuthStateChanged(auth, async (user) => {
   ["profile", "children", "pending"].forEach(stop);
+  closeSpace();
+  me = user;
+  approved = isAdmin = false;
+  view = null;
+  kids = [];
   $("authForm").hidden = !!user;
   $("account").hidden = !user;
-  showChild(null);
-  $("family").hidden = true;
+  $("nav").hidden = true;
   $("welcome").textContent = "";
-  $("children").replaceChildren();
-  $("pending").replaceChildren();
+  ["children", "pending", "alerts"].forEach((id) => $(id).replaceChildren());
   if (!user) { $("authForm").reset(); return say(""); }
 
   say("Loading your account...");
@@ -71,30 +107,51 @@ onAuthStateChanged(auth, async (user) => {
       const name = $("name").value.trim() || user.email.split("@")[0];
       await setDoc(ref, { name: name.slice(0, 60), email: user.email, role: "member", status: "pending" });
     }
-    stops.profile = onSnapshot(ref, (snap) => showProfile(user, snap.data()), fail);
+    let first = true;
+    stops.profile = onSnapshot(ref, (snap) => {
+      const profile = snap.data();
+      const changed = first || approved !== (profile.status === "approved");
+      first = false;
+      showProfile(profile, changed);
+    }, fail);
   } catch (error) {
     fail(error);
   }
 });
 
-function showProfile(user, profile) {
+function showProfile(profile, changed) {
   say("");
-  const approved = profile.status === "approved";
-  const isAdmin = approved && profile.role === "admin";
+  approved = profile.status === "approved";
+  isAdmin = approved && profile.role === "admin";
   if (approved) $("welcome").textContent = "Welcome, " + profile.name + (isAdmin ? " (Admin)" : "") + "!";
   else if (profile.status === "rejected") $("welcome").textContent = "Sorry, your request was not approved.";
   else $("welcome").textContent = "Thank you, " + profile.name + ". Please wait for admin approval.";
 
-  if (!approved) { stop("children"); $("family").hidden = true; }
-  else if (!stops.children) { $("family").hidden = false; showChildren(user); }
-
+  $("family").hidden = !approved;
+  if (!approved) stop("children");
+  else if (!stops.children) showChildren();
   if (isAdmin && !stops.pending) showPending();
   if (!isAdmin) stop("pending");
-  $("admin").hidden = !isAdmin || !$("childHome").hidden;
+  $("admin").hidden = !isAdmin;
+  if (changed) go(null);
 }
 
-function showChildren(user) {
-  const children = collection(db, "users", user.uid, "children");
+async function removeChild(id, name) {
+  if (!confirm("Remove " + name + " and ALL their goals, tasks and journal?")) return;
+  try {
+    const path = ["users", me.uid, "children", id];
+    for (const kind of KINDS) {
+      const found = await getDocs(collection(db, ...path, kind));
+      await Promise.all(found.docs.map((d) => deleteDoc(d.ref)));
+    }
+    await deleteDoc(doc(db, ...path));
+  } catch (error) {
+    fail(error);
+  }
+}
+
+function showChildren() {
+  const children = collection(db, "users", me.uid, "children");
   $("childForm").onsubmit = (e) => {
     e.preventDefault();
     const name = $("childName").value.trim();
@@ -103,13 +160,20 @@ function showChildren(user) {
     $("childForm").reset();
   };
   stops.children = onSnapshot(children, (list) => {
+    kids = list.docs;
     $("children").replaceChildren();
+    $("alerts").replaceChildren();
     if (list.empty) $("children").textContent = "No children added yet.";
     list.forEach((item) => {
       const child = item.data();
+      const id = item.id;
+      if (child.needsTalk) $("alerts").append(card("❗ " + child.name + " needs to talk with you.", [
+        ["We talked", () => updateDoc(item.ref, { needsTalk: false }).catch(fail)]
+      ]));
       $("children").append(card(child.name + " (" + (child.view === "kids" ? "Kids" : "Juniors") + ")", [
-        ["Open", () => showChild(child)],
-        ["Remove", () => confirm("Remove " + child.name + "?") && deleteDoc(item.ref).catch(fail), "plain"]
+        ["Open for " + child.name, () => go({ id, child, reading: false })],
+        ["Read entries", () => go({ id, child, reading: true })],
+        ["Remove", () => removeChild(id, child.name), "plain"]
       ]));
     });
   }, fail);
