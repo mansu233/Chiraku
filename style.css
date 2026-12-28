@@ -1,0 +1,10 @@
+body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 20px; max-width: 420px; color: #16324a; background: #f5faff; }
+header { text-align: center; }
+header img { border-radius: 18px; }
+h1 { color: #0b6fb8; margin: 8px 0 0; }
+input, button, select { box-sizing: border-box; width: 100%; padding: 14px; margin: 6px 0; font: inherit; border-radius: 10px; border: 1px solid #9bb4c8; }
+button { background: #0b6fb8; color: #fff; border: 0; }
+.plain { background: #e2eef8; color: #16324a; }
+#message { color: #a3261e; text-align: center; }
+.card { background: #fff; border: 1px solid #d5e4f0; border-radius: 12px; padding: 12px; margin: 8px 0; overflow-wrap: anywhere; }
+.note { background: #fff3c4; border-radius: 10px; padding: 12px; }

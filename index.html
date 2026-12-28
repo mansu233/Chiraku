@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chiraku</title>
+  <link rel="icon" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <img src="icon-192.png" alt="" width="80" height="80">
+    <h1>Chiraku <span lang="ml">ചിറക്</span></h1>
+    <p>Grow a little, fly higher</p>
+  </header>
+  <p id="message" role="status">Loading...</p>
+
+  <form id="authForm" hidden>
+    <input id="name" placeholder="Your name (for registration)" maxlength="60">
+    <input id="email" type="email" placeholder="Email" required>
+    <input id="password" type="password" placeholder="Password (6+ characters)" minlength="6" required>
+    <button>Log in</button>
+    <button id="register" type="button" class="plain">Register</button>
+  </form>
+
+  <main id="account" hidden>
+    <p id="welcome"></p>
+
+    <section id="family" hidden>
+      <h2>My children</h2>
+      <div id="children"></div>
+      <form id="childForm">
+        <input id="childName" placeholder="Child's name" maxlength="40" required>
+        <select id="childView">
+          <option value="kids">Kids (6–9)</option>
+          <option value="juniors">Juniors (10–17)</option>
+        </select>
+        <button>Add child</button>
+      </form>
+    </section>
+
+    <section id="childHome" hidden>
+      <h2 id="childHello"></h2>
+      <p>Your journal is coming soon. 🪶</p>
+      <p class="note">Your parents can read what you write here.</p>
+      <button id="back" class="plain">Back to parent</button>
+    </section>
+
+    <section id="admin" hidden>
+      <h2>Waiting for approval</h2>
+      <div id="pending"></div>
+    </section>
+
+    <button id="logout" class="plain">Log out</button>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
