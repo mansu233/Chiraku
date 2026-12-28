@@ -1,5 +1,5 @@
 import { auth, db } from "./firebase-config.js";
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut }
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -39,17 +39,57 @@ function card(text, buttons) {
   return box;
 }
 
+let registering = false;
+const ERRORS = {
+  "auth/invalid-credential": "Wrong email or password.",
+  "auth/email-already-in-use": "This email is already registered. Please log in.",
+  "auth/invalid-email": "Please check your email address.",
+  "auth/weak-password": "Please use at least 6 characters.",
+  "auth/too-many-requests": "Too many tries. Please wait a while.",
+  "auth/network-request-failed": "No internet connection."
+};
+const authFail = (error) => say(ERRORS[error.code] || "Error: " + (error.code || error.message));
+
+function showPassword(show) {
+  $("password").type = show ? "text" : "password";
+  $("eye").textContent = show ? "Hide" : "Show";
+  $("eye").setAttribute("aria-pressed", show);
+}
+
+function setMode(register) {
+  registering = register;
+  $("nameBox").hidden = $("hint").hidden = !register;
+  $("forgot").hidden = register;
+  $("loginTab").classList.toggle("picked", !register);
+  $("registerTab").classList.toggle("picked", register);
+  $("authTitle").textContent = register ? "Create your account" : "Welcome back";
+  $("submit").textContent = register ? "Register" : "Log in";
+  $("password").autocomplete = register ? "new-password" : "current-password";
+  showPassword(false);
+  say("");
+}
+
+$("loginTab").onclick = () => setMode(false);
+$("registerTab").onclick = () => setMode(true);
+$("eye").onclick = () => showPassword($("password").type === "password");
+
 $("authForm").onsubmit = (e) => {
   e.preventDefault();
-  say("Logging in...");
-  signInWithEmailAndPassword(auth, $("email").value, $("password").value).catch(fail);
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  if (registering && !$("name").value.trim()) return say("Please type your name.");
+  if (!email || !password) return say("Please type your email and password.");
+  say(registering ? "Registering..." : "Logging in...");
+  const action = registering ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
+  action(auth, email, password).catch(authFail);
 };
 
-$("register").onclick = () => {
-  if (!$("name").value.trim()) return say("Please type your name.");
-  if (!$("authForm").reportValidity()) return;
-  say("Registering...");
-  createUserWithEmailAndPassword(auth, $("email").value, $("password").value).catch(fail);
+$("forgot").onclick = () => {
+  const email = $("email").value.trim();
+  if (!email) return say("Type your email first, then tap Forgot password.");
+  sendPasswordResetEmail(auth, email)
+    .then(() => say("If that email is registered, a reset link is on its way. Check spam too."))
+    .catch(authFail);
 };
 
 $("logout").onclick = () => signOut(auth);
@@ -102,7 +142,7 @@ onAuthStateChanged(auth, async (user) => {
   $("nav").hidden = true;
   $("welcome").textContent = "";
   ["children", "pending", "alerts"].forEach((id) => $(id).replaceChildren());
-  if (!user) { $("authForm").reset(); return say(""); }
+  if (!user) { $("authForm").reset(); return setMode(false); }
 
   say("Loading your account...");
   try {

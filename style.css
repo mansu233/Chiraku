@@ -47,3 +47,16 @@ nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 460px; margin: 0
 nav button { display: flex; flex-direction: column; align-items: center; margin: 0; padding: 6px 2px; font-size: 13px; background: none; color: #56728a; }
 nav button.picked { background: var(--soft); color: var(--blue); }
 nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+#authForm { padding: 18px; margin-top: 10px; }
+#authForm h2 { border: 0; padding: 0; margin: 16px 0 8px; text-align: center; }
+#authForm label { font-weight: 600; margin-top: 10px; }
+#authForm p { font-weight: normal; font-size: 14px; }
+.switch { display: flex; gap: 4px; padding: 4px; background: var(--soft); border-radius: 14px; }
+.switch button { margin: 0; background: none; color: var(--ink); }
+.switch button.picked { background: var(--blue); color: #fff; }
+.password { display: flex; gap: 8px; align-items: center; }
+.password input { flex: 1; min-width: 0; }
+.password button { width: 76px; flex: none; background: var(--soft); color: var(--blue); }
+#submit { margin-top: 14px; }
+.link { background: none; color: var(--blue); text-decoration: underline; }
