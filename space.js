@@ -39,9 +39,40 @@ function input(placeholder, max, type = "text") {
   if (max) node.maxLength = max;
   return node;
 }
-function today() {
-  const d = new Date();
+function today(time = Date.now()) {
+  const d = new Date(time);
   return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+// fields: { key, label, value, type: "text" | "area" | "date" | "select", max, options }
+function editBox(parent, title, fields, save) {
+  const shade = el("div", "", "shade");
+  const form = el("form");
+  const error = el("p", "", "error");
+  const inputs = {};
+  form.append(el("h3", title), error);
+  for (const f of fields) {
+    let node;
+    if (f.type === "select") {
+      node = el("select");
+      node.append(...f.options.map(([value, label]) => new Option(label, value)));
+    } else node = input("", f.max, f.type);
+    node.value = f.value || "";
+    const label = el("label", f.label);
+    label.append(node);
+    inputs[f.key] = node;
+    form.append(label);
+  }
+  form.append(el("button", "Save"), button("Cancel", () => shade.remove(), "plain"));
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const values = Object.fromEntries(Object.entries(inputs).map(([k, n]) => [k, n.value.trim()]));
+    const problem = save(values);
+    if (problem) error.textContent = problem;
+    else shade.remove();
+  };
+  shade.append(form);
+  parent.append(shade);
 }
 
 // path: ["users", uid] or ["users", uid, "children", childId]
@@ -58,7 +89,7 @@ export function openSpace(path, mode, reading) {
   const askRemove = (kind, id) => confirm("Delete this?") && remove(kind, id);
   const canDelete = !reading && mode === "adult";
 
-  const pages = { home: el("section"), journal: el("section"), goals: el("section") };
+  const pages = { home: el("section"), journal: el("section"), goals: el("section"), history: el("section") };
   const lists = {};
   const list = (page, name, title) => {
     if (title) pages[page].append(el("h2", title));
@@ -97,6 +128,15 @@ export function openSpace(path, mode, reading) {
     pages.home.append(el("h2", "Park it"), parkForm);
   }
   list("home", "parked", reading ? "Parked" : "");
+
+  // History of finished and deleted tasks
+  const open = (name) => Object.entries(pages).forEach(([key, page]) => { page.hidden = !reading && key !== name; });
+  if (!reading) {
+    pages.home.append(button("🕘 Task history", () => { open("history"); scrollTo(0, 0); }, "plain"));
+    pages.history.append(button("← Back to Home", () => open("home"), "plain"));
+  }
+  list("history", "finished", "Finished tasks");
+  list("history", "deleted", "Deleted tasks");
 
   if (!reading) {
     // Journal
@@ -175,7 +215,8 @@ export function openSpace(path, mode, reading) {
     const newest = (a, b) => b.createdAt - a.createdAt;
 
     // Today's tasks, plus unfinished ones from earlier days
-    const tasks = data.tasks.filter((t) => reading || t.date === now || !t.done).sort(newest);
+    const live = data.tasks.filter((t) => !t.deletedAt);
+    const tasks = live.filter((t) => t.date === now || !t.done).sort(newest);
     fill("tasks", tasks, "Nothing for today.", (card, t) => {
       const goal = data.goals.find((g) => g.id === t.goalId);
       const old = t.date < now && !t.done;
@@ -184,8 +225,30 @@ export function openSpace(path, mode, reading) {
       if (old || reading) card.append(el("small", " " + t.date));
       if (reading) return;
       if (old) card.append(button("Move to today", () => change("tasks", t.id, { date: now })));
-      else card.append(button(t.done ? "Not done yet" : "Done", () => change("tasks", t.id, { done: !t.done })));
-      card.append(button("Drop", () => askRemove("tasks", t.id), "plain"));
+      else card.append(button(t.done ? "Not done yet" : "Done", () => change("tasks", t.id, { done: !t.done, doneAt: t.done ? null : Date.now() })));
+      card.append(
+        button("Edit", () => editBox(box, "Edit task", [
+          { key: "text", label: "Task", value: t.text, max: 200 },
+          { key: "date", label: "Date", value: t.date, type: "date" },
+          { key: "goalId", label: "Goal", value: t.goalId, type: "select",
+            options: [["", "No goal"], ...data.goals.map((g) => [g.id, g.title])] }
+        ], (v) => {
+          if (!v.text || !v.date) return "Please fill in the task and date.";
+          change("tasks", t.id, v);
+        }), "plain"),
+        button("Drop", () => confirm("Move this task to history?") && change("tasks", t.id, { deletedAt: Date.now() }), "plain"));
+    });
+
+    const doneTime = (t) => t.doneAt || t.createdAt;
+    fill("finished", live.filter((t) => t.done).sort((a, b) => doneTime(b) - doneTime(a)), "No finished tasks yet.", (card, t) => {
+      card.append(el("p", "✅ " + t.text), el("small", "Finished: " + (t.doneAt ? today(t.doneAt) : t.date)));
+    });
+
+    fill("deleted", data.tasks.filter((t) => t.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt), "No deleted tasks.", (card, t) => {
+      card.append(el("p", (t.done ? "✅ " : "⬜ ") + t.text), el("small", "Deleted: " + today(t.deletedAt)));
+      if (!reading) card.append(button("Restore", () => change("tasks", t.id, { deletedAt: null })));
+      // Only the parent can erase: in their own space, or while reading a child's
+      if (reading || mode === "adult") card.append(button("Delete forever", () => askRemove("tasks", t.id), "plain"));
     });
 
     fill("parked", [...data.parked].sort(newest), "Nothing parked.", (card, p) => {
@@ -202,7 +265,7 @@ export function openSpace(path, mode, reading) {
     const count = data.journal.length;
     lists.wing.textContent = count ? "🪶 My wing: " + count + (count === 1 ? " feather" : " feathers") : "";
     fill("journal", [...data.journal].sort(newest), "Your story starts here.", (card, j) => {
-      card.append(el("small", j.date), el("p", ((j.feeling || "") + " " + j.text).trim(), "entry"));
+      card.append(el("small", j.date + (j.edited ? " · edited" : "")), el("p", ((j.feeling || "") + " " + j.text).trim(), "entry"));
       if (j.star) card.append(el("p", "⭐ A star from your parent"));
       if (j.note) card.append(el("p", "💬 " + j.note, "note"));
       if (reading) card.append(
@@ -211,6 +274,16 @@ export function openSpace(path, mode, reading) {
           const note = prompt("Your note", j.note || "");
           if (note !== null) change("journal", j.id, { note: note.trim().slice(0, 300) });
         }, "plain"));
+      const editable = () => mode === "adult" || j.date === today();
+      if (!reading && editable()) card.append(button("Edit", () => editBox(box, "Edit entry", [
+        { key: "feeling", label: "Feeling", value: j.feeling, type: "select",
+          options: [["", "No face"], ...FACES.map((f) => [f, f])] },
+        { key: "text", label: "Entry", value: j.text, type: "area", max: 5000 }
+      ], (v) => {
+        if (!editable()) return "This entry can only be changed on the day it was written.";
+        if (!v.feeling && !v.text) return "Pick a face or write something.";
+        change("journal", j.id, { ...v, edited: true });
+      }), "plain"));
       if (canDelete) card.append(button("Delete", () => askRemove("journal", j.id), "plain"));
     });
 
@@ -221,12 +294,20 @@ export function openSpace(path, mode, reading) {
       if (g.target) card.append(el("p", "By: " + g.target));
       if (g.step && !g.done) card.append(el("p", "Next step: " + g.step));
       if (reading) return;
-      if (!g.done) card.append(
-        button("Change next step", () => {
-          const step = prompt("My next small step", g.step || "");
-          if (step !== null) change("goals", g.id, { step: step.trim().slice(0, 200) });
-        }),
-        button("I did it!", () => change("goals", g.id, { done: true })));
+      if (!g.done) card.append(button("I did it!", () => change("goals", g.id, { done: true })));
+      else card.append(button("Reopen", () => {
+        if (data.goals.filter((x) => !x.done).length >= (mode === "kids" ? 1 : 3)) alert("Finish a goal first.");
+        else change("goals", g.id, { done: false });
+      }));
+      card.append(button("Edit", () => editBox(box, "Edit goal", [
+        { key: "title", label: "My goal", value: g.title, max: 100 },
+        { key: "why", label: "Why it matters", value: g.why, max: 200 },
+        { key: "target", label: "Target date", value: g.target, type: "date" },
+        { key: "step", label: "Next small step", value: g.step, max: 200 }
+      ], (v) => {
+        if (!v.title) return "Please type your goal.";
+        change("goals", g.id, v);
+      }), "plain"));
       card.append(button("Delete", () => askRemove("goals", g.id), "plain"));
     });
 
@@ -250,5 +331,5 @@ export function openSpace(path, mode, reading) {
   }, fail));
   show();
 
-  return (name) => Object.entries(pages).forEach(([key, page]) => { page.hidden = !reading && key !== name; });
+  return open;
 }
