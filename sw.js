@@ -15,7 +15,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request, ours ? { cache: "no-cache" } : undefined)
       .then((response) => {
-        if (response.ok) {
+        if (response.status === 200) { // audio can arrive in parts (206), which cannot be saved
           const copy = response.clone();
           event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
         }

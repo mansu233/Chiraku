@@ -1,5 +1,5 @@
 // Languages and version number. English text is the key; Malayalam is the translation.
-export const VERSION = "1.2.0";
+export const VERSION = "1.3.0";
 
 const ML = {
   // Start and sign in
@@ -183,7 +183,7 @@ const ML = {
   "Voice on": "ശബ്ദം ഓൺ",
   "Voice off": "ശബ്ദം ഓഫ്",
   "🔊 Test voice": "🔊 ശബ്ദം പരീക്ഷിക്കുക",
-  "This phone has no Malayalam voice. You can follow the words on the screen.": "ഈ ഫോണിൽ മലയാളം ശബ്ദം ഇല്ല. സ്ക്രീനിലെ വാക്കുകൾ നോക്കി ചെയ്യാം.",
+  "The recording could not be played. You can follow the words on the screen.": "റെക്കോർഡിംഗ് പ്ലേ ചെയ്യാനായില്ല. സ്ക്രീനിലെ വാക്കുകൾ നോക്കി ചെയ്യാം.",
   "Start": "തുടങ്ങാം",
   "Stop": "നിർത്തുക",
   "Close": "അടയ്ക്കുക",
@@ -199,7 +199,7 @@ const ML = {
 
   // Version
   "What's new": "പുതിയത് എന്താണ്",
-  "English and Malayalam, a calm minute with voice, and a 2-minute question in Park it.": "ഇംഗ്ലീഷും മലയാളവും, ശബ്ദത്തോടെ ശാന്തമായ ഒരു മിനിറ്റ്, 'മാറ്റിവെക്കാം' ഭാഗത്ത് 2 മിനിറ്റ് ചോദ്യം."
+  "The calm minute now speaks Malayalam in our own recorded voice.": "ശാന്തമായ ഒരു മിനിറ്റ് ഇപ്പോൾ നമ്മുടെ സ്വന്തം ശബ്ദത്തിൽ മലയാളം സംസാരിക്കുന്നു."
 };
 
 let saved = "en";

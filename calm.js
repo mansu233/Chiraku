@@ -1,12 +1,47 @@
-// Calm minute: slow breathing, then noticing what is around you, with the phone's voice
+// Calm minute: slow breathing, then noticing what is around you.
+// English uses the phone's voice. Malayalam plays our own recordings, ml1.mp3 to ml9.mp3.
 import { lang, tr } from "./lang.js";
 
 let shade = null;
 let run = 0; // changes when stopped, so old steps quietly end
+const player = new Audio();
+let finish = null; // ends the waiting when a clip is stopped
+
+const CLIPS = [
+  "Breathe in through your nose",
+  "Breathe out slowly through your mouth",
+  "Breathe in, like filling a balloon",
+  "Blow out slowly",
+  "Look around. Name three things you can see.",
+  "Listen. Name two sounds you can hear.",
+  "Touch something. Notice how it feels.",
+  "Well done. If something still bothers you, park it, or wash your face and take a short walk.",
+  "Well done. If something still worries you, tell a grown-up you trust."
+];
+
+function quiet() {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  player.pause();
+  if (finish) finish();
+}
+
+// Plays a recording and waits until it ends. Returns false if it cannot be played.
+function playClip(number) {
+  quiet();
+  return new Promise((resolve) => {
+    const done = (ok) => { clearTimeout(timer); player.onended = player.onerror = finish = null; resolve(ok); };
+    const timer = setTimeout(() => done(false), 20000);
+    finish = () => done(true);
+    player.onended = () => done(true);
+    player.onerror = () => done(false);
+    player.src = "ml" + number + ".mp3";
+    player.play().catch(() => done(false));
+  });
+}
 
 export function closeCalm() {
   run++;
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  quiet();
   if (shade) shade.remove();
   shade = null;
 }
@@ -55,27 +90,31 @@ export function openCalm(forKids) {
   const words = make("p", tr("🎧 Sit somewhere quiet. Earbuds help, at a low volume."), "calmWords");
   words.setAttribute("aria-live", "polite");
   const safety = make("p", tr("Do not use this while driving or walking near traffic. If you feel dizzy, stop and breathe normally."), "note");
-  const noVoice = make("p", tr("This phone has no Malayalam voice. You can follow the words on the screen."), "note");
+  const noVoice = make("p", tr("The recording could not be played. You can follow the words on the screen."), "note");
   noVoice.hidden = true;
   const toggle = make("button", tr("Voice on"), "plain");
   const test = make("button", tr("🔊 Test voice"), "plain");
   const start = make("button", tr("Start"));
   const close = make("button", tr("Close"), "plain");
 
-  const checkVoice = () => {
-    noVoice.hidden = !(lang === "ml" && (!window.speechSynthesis || (voices().length && !voiceForLanguage())));
+  // Says a step: our recording for Malayalam, the phone's voice for English
+  const say = async (text) => {
+    if (lang !== "ml") return speak(tr(text));
+    const mine = run;
+    const ok = await playClip(CLIPS.indexOf(text) + 1);
+    if (!ok && mine === run) noVoice.hidden = false;
   };
   toggle.onclick = () => {
     sound = !sound;
     toggle.textContent = tr(sound ? "Voice on" : "Voice off");
-    if (!sound && window.speechSynthesis) speechSynthesis.cancel();
+    if (!sound) quiet();
   };
-  test.onclick = () => { checkVoice(); speak(tr("Breathe in through your nose")); };
+  test.onclick = () => { noVoice.hidden = true; say("Breathe in through your nose"); };
   close.onclick = closeCalm;
 
   start.onclick = async () => {
     const mine = ++run;
-    checkVoice();
+    quiet();
     safety.hidden = test.hidden = start.hidden = true;
     close.textContent = tr("Stop");
 
@@ -87,7 +126,7 @@ export function openCalm(forKids) {
         circle.style.transitionDuration = ms + "ms";
         circle.style.transform = "scale(" + size + ")";
       }
-      await Promise.all([sound ? speak(tr(text)) : null, pause(ms)]);
+      await Promise.all([sound ? say(text) : null, pause(ms)]);
     };
 
     for (let i = 0; i < 3; i++) {
@@ -106,5 +145,4 @@ export function openCalm(forKids) {
   box.append(make("h3", tr("Calm minute")), circle, words, safety, noVoice, start, toggle, test, close);
   shade.append(box);
   document.body.append(shade);
-  checkVoice();
 }
