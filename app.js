@@ -4,12 +4,13 @@ import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndP
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { tr } from "./lang.js";
 import { openSpace, closeSpace, KINDS } from "./space.js";
 import { ask, newPin, savedPin, matches } from "./pin.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $("message").textContent = text; };
-const fail = (error) => say("Error: " + (error.code || error.message));
+const fail = (error) => say(tr("Error: ") + (error.code || error.message));
 let stops = {};
 let me = null;        // the logged-in parent
 let approved = false;
@@ -70,7 +71,7 @@ async function backToParent() {
     saveLock(null);
     go(null);
   } catch (error) {
-    alert(error.code === "auth/invalid-credential" ? "Wrong password." : "Error: " + (error.code || error.message));
+    alert(error.code === "auth/invalid-credential" ? tr("Wrong password.") : tr("Error: ") + (error.code || error.message));
   } finally {
     asking = false;
   }
@@ -91,7 +92,7 @@ async function restore() {
   }
 }
 
-$("setPin").onclick = () => newPin(me.uid).then((saved) => saved && alert("PIN saved.")).catch(fail);
+$("setPin").onclick = () => newPin(me.uid).then((saved) => saved && alert(tr("PIN saved."))).catch(fail);
 
 function stop(key) {
   if (stops[key]) stops[key]();
@@ -124,11 +125,11 @@ const ERRORS = {
   "auth/too-many-requests": "Too many tries. Please wait a while.",
   "auth/network-request-failed": "No internet connection."
 };
-const authFail = (error) => say(ERRORS[error.code] || "Error: " + (error.code || error.message));
+const authFail = (error) => say(ERRORS[error.code] ? tr(ERRORS[error.code]) : tr("Error: ") + (error.code || error.message));
 
 function showPassword(show) {
   $("password").type = show ? "text" : "password";
-  $("eye").textContent = show ? "Hide" : "Show";
+  $("eye").textContent = tr(show ? "Hide" : "Show");
   $("eye").setAttribute("aria-pressed", show);
 }
 
@@ -138,8 +139,8 @@ function setMode(register) {
   $("forgot").hidden = register;
   $("loginTab").classList.toggle("picked", !register);
   $("registerTab").classList.toggle("picked", register);
-  $("authTitle").textContent = register ? "Create your account" : "Welcome back";
-  $("submit").textContent = register ? "Register" : "Log in";
+  $("authTitle").textContent = tr(register ? "Create your account" : "Welcome back");
+  $("submit").textContent = tr(register ? "Register" : "Log in");
   $("password").autocomplete = register ? "new-password" : "current-password";
   showPassword(false);
   say("");
@@ -153,18 +154,18 @@ $("authForm").onsubmit = (e) => {
   e.preventDefault();
   const email = $("email").value.trim();
   const password = $("password").value;
-  if (registering && !$("name").value.trim()) return say("Please type your name.");
-  if (!email || !password) return say("Please type your email and password.");
-  say(registering ? "Registering..." : "Logging in...");
+  if (registering && !$("name").value.trim()) return say(tr("Please type your name."));
+  if (!email || !password) return say(tr("Please type your email and password."));
+  say(tr(registering ? "Registering..." : "Logging in..."));
   const action = registering ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
   action(auth, email, password).catch(authFail);
 };
 
 $("forgot").onclick = () => {
   const email = $("email").value.trim();
-  if (!email) return say("Type your email first, then tap Forgot password.");
+  if (!email) return say(tr("Type your email first, then tap Forgot password."));
   sendPasswordResetEmail(auth, email)
-    .then(() => say("If that email is registered, a reset link is on its way. Check spam too."))
+    .then(() => say(tr("If that email is registered, a reset link is on its way. Check spam too.")))
     .catch(authFail);
 };
 
@@ -187,7 +188,7 @@ function go(next) {
   $("nav").hidden = !approved || reading;
   $("familyButton").hidden = !!view;
   $("childTools").hidden = !view || reading;
-  $("viewTitle").textContent = !view ? "" : reading ? view.child.name + "'s entries" : "Hello, " + view.child.name + "!";
+  $("viewTitle").textContent = !view ? "" : tr(reading ? "{name}'s entries" : "Hello, {name}!", { name: view.child.name });
   $("welcome").hidden = !!view;
   $("alerts").hidden = !!view;
   showTab = null;
@@ -202,7 +203,7 @@ function go(next) {
 $("talk").onclick = () => {
   updateDoc(doc(db, "users", me.uid, "children", view.id), { needsTalk: true })
     .catch(fail);
-  alert("Your parent will see this. Please also tell a grown-up you trust now.");
+  alert(tr("Your parent will see this. Please also tell a grown-up you trust now."));
 };
 
 onAuthStateChanged(auth, async (user) => {
@@ -221,7 +222,7 @@ onAuthStateChanged(auth, async (user) => {
   $("pinBox").hidden = true;
   if (!user) { $("authForm").reset(); return setMode(false); }
 
-  say("Loading your account...");
+  say(tr("Loading your account..."));
   try {
     const ref = doc(db, "users", user.uid);
     if (!(await getDoc(ref)).exists()) {
@@ -244,9 +245,9 @@ function showProfile(profile, changed) {
   say("");
   approved = profile.status === "approved";
   isAdmin = approved && profile.role === "admin";
-  if (approved) $("welcome").textContent = "Welcome, " + profile.name + (isAdmin ? " (Admin)" : "") + "!";
-  else if (profile.status === "rejected") $("welcome").textContent = "Sorry, your request was not approved.";
-  else $("welcome").textContent = "Thank you, " + profile.name + ". Please wait for admin approval.";
+  if (approved) $("welcome").textContent = tr(isAdmin ? "Welcome, {name} (Admin)!" : "Welcome, {name}!", { name: profile.name });
+  else if (profile.status === "rejected") $("welcome").textContent = tr("Sorry, your request was not approved.");
+  else $("welcome").textContent = tr("Thank you, {name}. Please wait for admin approval.", { name: profile.name });
 
   $("family").hidden = $("pinSection").hidden = !approved;
   if (!approved) stop("children");
@@ -258,7 +259,7 @@ function showProfile(profile, changed) {
 }
 
 async function removeChild(id, name) {
-  if (!confirm("Remove " + name + " and ALL their goals, tasks and journal?")) return;
+  if (!confirm(tr("Remove {name} and ALL their goals, tasks and journal?", { name }))) return;
   try {
     const path = ["users", me.uid, "children", id];
     for (const kind of KINDS) {
@@ -284,17 +285,17 @@ function showChildren() {
     kids = list.docs;
     $("children").replaceChildren();
     $("alerts").replaceChildren();
-    if (list.empty) $("children").textContent = "No children added yet.";
+    if (list.empty) $("children").textContent = tr("No children added yet.");
     list.forEach((item) => {
       const child = item.data();
       const id = item.id;
-      if (child.needsTalk) $("alerts").append(card("❗ " + child.name + " needs to talk with you.", [
-        ["We talked", () => updateDoc(item.ref, { needsTalk: false }).catch(fail)]
+      if (child.needsTalk) $("alerts").append(card(tr("❗ {name} needs to talk with you.", { name: child.name }), [
+        [tr("We talked"), () => updateDoc(item.ref, { needsTalk: false }).catch(fail)]
       ]));
-      $("children").append(card(child.name + " (" + (child.view === "kids" ? "Kids" : "Juniors") + ")", [
-        ["Open for " + child.name, () => openForChild(id, child)],
-        ["Read entries", () => go({ id, child, reading: true })],
-        ["Remove", () => removeChild(id, child.name), "plain"]
+      $("children").append(card(child.name + " (" + tr(child.view === "kids" ? "Kids" : "Juniors") + ")", [
+        [tr("Open for {name}", { name: child.name }), () => openForChild(id, child)],
+        [tr("Read entries"), () => go({ id, child, reading: true })],
+        [tr("Remove"), () => removeChild(id, child.name), "plain"]
       ]));
     });
   }, fail);
@@ -304,12 +305,12 @@ function showPending() {
   const waiting = query(collection(db, "users"), where("status", "==", "pending"));
   stops.pending = onSnapshot(waiting, (list) => {
     $("pending").replaceChildren();
-    if (list.empty) $("pending").textContent = "No one is waiting.";
+    if (list.empty) $("pending").textContent = tr("No one is waiting.");
     list.forEach((item) => {
       const set = (status) => () => updateDoc(item.ref, { status }).catch(fail);
       $("pending").append(card(item.data().name + " - " + item.data().email, [
-        ["Approve", set("approved")],
-        ["Reject", set("rejected"), "plain"]
+        [tr("Approve"), set("approved")],
+        [tr("Reject"), set("rejected"), "plain"]
       ]));
     });
   }, fail);

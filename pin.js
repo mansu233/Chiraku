@@ -1,4 +1,5 @@
 // Parent PIN: stops a child leaving their own space
+import { tr } from "./lang.js";
 import { db } from "./firebase-config.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -11,8 +12,8 @@ export function ask(title, { digits = true, forgot = false, error = "" } = {}) {
   input.value = "";
   input.inputMode = digits ? "numeric" : "text";
   input.maxLength = digits ? 4 : 100;
-  $("pinTitle").textContent = title;
-  $("pinError").textContent = error;
+  $("pinTitle").textContent = tr(title);
+  $("pinError").textContent = error && tr(error);
   $("pinForgot").hidden = !forgot;
   $("pinBox").hidden = false;
   input.focus();

@@ -8,75 +8,76 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0a4f91">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
+  <button type="button" id="langButton" class="plain lang"></button>
   <header>
     <img src="icon-192.png?v=2" alt="Chiraku logo: a wing and a star" width="96" height="96">
     <div>
       <h1>Chiraku <span lang="ml">ചിറക്</span></h1>
-      <p>Grow a little, fly higher</p>
+      <p data-t>Grow a little, fly higher</p>
     </div>
   </header>
-  <p id="message" role="status">Loading...</p>
+  <p id="message" role="status" data-t>Loading...</p>
 
   <form id="authForm" hidden novalidate>
     <div class="switch">
-      <button type="button" id="loginTab" class="picked">Log in</button>
-      <button type="button" id="registerTab">Register</button>
+      <button type="button" id="loginTab" class="picked" data-t>Log in</button>
+      <button type="button" id="registerTab" data-t>Register</button>
     </div>
-    <h2 id="authTitle">Welcome back</h2>
+    <h2 id="authTitle" data-t>Welcome back</h2>
     <div id="nameBox" hidden>
-      <label for="name">Your name · പേര്</label>
+      <label for="name" data-t>Your name</label>
       <input id="name" maxlength="60" autocomplete="name">
     </div>
-    <label for="email">Email · ഇമെയിൽ</label>
+    <label for="email" data-t>Email</label>
     <input id="email" type="email" autocomplete="email" autocapitalize="none" required>
-    <label for="password">Password · പാസ്‌വേഡ്</label>
+    <label for="password" data-t>Password</label>
     <div class="password">
       <input id="password" type="password" autocomplete="current-password" required>
-      <button type="button" id="eye" aria-pressed="false">Show</button>
+      <button type="button" id="eye" aria-pressed="false" data-t>Show</button>
     </div>
-    <button id="submit">Log in</button>
-    <button type="button" id="forgot" class="link">Forgot password?</button>
-    <p id="hint" class="note" hidden>After registering, an admin must approve your account.</p>
+    <button id="submit" data-t>Log in</button>
+    <button type="button" id="forgot" class="link" data-t>Forgot password?</button>
+    <p id="hint" class="note" hidden data-t>After registering, an admin must approve your account.</p>
   </form>
 
   <main id="account" hidden>
-    <button id="back" class="plain" hidden>← Back to parent</button>
+    <button id="back" class="plain" hidden data-t>← Back to parent</button>
     <p id="welcome"></p>
     <h2 id="viewTitle"></h2>
     <div id="alerts"></div>
 
     <div id="childTools" hidden>
-      <p class="note">Your parents can read what you write here.</p>
-      <button id="talk" class="plain">🗣️ I need to talk</button>
+      <p class="note" data-t>Your parents can read what you write here.</p>
+      <button id="talk" class="plain" data-t>🗣️ I need to talk</button>
     </div>
 
     <div id="space"></div>
 
     <div id="familyTab">
       <section id="family" hidden>
-        <h2>My children</h2>
+        <h2 data-t>My children</h2>
         <div id="children"></div>
         <form id="childForm">
-          <input id="childName" placeholder="Child's name" maxlength="40" required>
+          <input id="childName" placeholder="Child's name" data-tp maxlength="40" required>
           <select id="childView">
-            <option value="kids">Kids (6–9)</option>
-            <option value="juniors">Juniors (10–17)</option>
+            <option value="kids" data-t>Kids (6–9)</option>
+            <option value="juniors" data-t>Juniors (10–17)</option>
           </select>
-          <button>Add child</button>
+          <button data-t>Add child</button>
         </form>
       </section>
       <section id="pinSection" hidden>
-        <h2>Parent PIN</h2>
-        <button id="setPin" class="plain">Set or change PIN</button>
+        <h2 data-t>Parent PIN</h2>
+        <button id="setPin" class="plain" data-t>Set or change PIN</button>
       </section>
       <section id="admin" hidden>
-        <h2>Waiting for approval</h2>
+        <h2 data-t>Waiting for approval</h2>
         <div id="pending"></div>
       </section>
-      <button id="logout" class="plain">Log out</button>
+      <button id="logout" class="plain" data-t>Log out</button>
     </div>
   </main>
 
@@ -85,23 +86,27 @@
       <h3 id="pinTitle"></h3>
       <p id="pinError" class="error"></p>
       <input id="pinInput" type="password" aria-labelledby="pinTitle" autocomplete="off">
-      <button>OK</button>
-      <button type="button" id="pinCancel" class="plain">Cancel</button>
-      <button type="button" id="pinForgot" class="link">Forgot PIN?</button>
+      <button data-t>OK</button>
+      <button type="button" id="pinCancel" class="plain" data-t>Cancel</button>
+      <button type="button" id="pinForgot" class="link" data-t>Forgot PIN?</button>
     </form>
   </div>
 
-  <button type="button" id="install" class="plain" hidden>📲 Install app</button>
+  <button type="button" id="install" class="plain" hidden data-t>📲 Install app</button>
   <p id="installHelp" class="note" hidden></p>
 
+  <footer><span id="version"></span> · <button type="button" id="newButton" class="link" data-t>What's new</button>
+    <p id="newText" class="note" data-t hidden>English and Malayalam, a calm minute with voice, and a 2-minute question in Park it.</p></footer>
+
   <nav id="nav" hidden>
-    <button data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>
-    <button data-tab="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg>Journal</button>
-    <button data-tab="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h13l-3 4 3 4H5"/></svg>Goals</button>
-    <button data-tab="family" id="familyButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-4 3-6 6-6s6 2 6 6M17 11a2.5 2.5 0 100-5M17 14c3 0 5 2 5 5"/></svg>Family</button>
+    <button data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span data-t>Home</span></button>
+    <button data-tab="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg><span data-t>Journal</span></button>
+    <button data-tab="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h13l-3 4 3 4H5"/></svg><span data-t>Goals</span></button>
+    <button data-tab="family" id="familyButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-4 3-6 6-6s6 2 6 6M17 11a2.5 2.5 0 100-5M17 14c3 0 5 2 5 5"/></svg><span data-t>Family</span></button>
   </nav>
 
+  <script type="module" src="lang.js"></script>
   <script type="module" src="app.js"></script>
-  <script src="install.js"></script>
+  <script type="module" src="install.js"></script>
 </body>
 </html>
