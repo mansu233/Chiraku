@@ -2,17 +2,12 @@
 import { db } from "./firebase-config.js";
 import { tr } from "./lang.js";
 import { openCalm, closeCalm } from "./calm.js";
+import { el, button, input, today, tidy, editBox } from "./ui.js";
+import { createDiary } from "./diary.js";
 import { collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 export const KINDS = ["goals", "tasks", "journal", "parked"];
-const FACES = ["😄", "🙂", "😐", "😟", "😢"];
-const IDEAS = [
-  "One good thing today", "One thing I tried", "One small step for tomorrow",
-  "What did I learn? Explain it to a 5-year-old", "What did I do well?",
-  "What was hard? What did it teach me?", "What am I thankful for?"
-];
-
 const box = document.getElementById("space");
 let stops = [];
 
@@ -21,61 +16,6 @@ export function closeSpace() {
   stops = [];
   closeCalm();
   box.replaceChildren();
-}
-
-function el(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
-function button(label, action, className) {
-  const node = el("button", label, className);
-  node.type = "button";
-  node.onclick = action;
-  return node;
-}
-function input(placeholder, max, type = "text") {
-  const node = el(type === "area" ? "textarea" : "input");
-  if (type !== "area") node.type = type;
-  node.placeholder = placeholder;
-  if (max) node.maxLength = max;
-  return node;
-}
-function today(time = Date.now()) {
-  const d = new Date(time);
-  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
-
-// fields: { key, label, value, type: "text" | "area" | "date" | "select", max, options }
-function editBox(parent, title, fields, save) {
-  const shade = el("div", "", "shade");
-  const form = el("form");
-  const error = el("p", "", "error");
-  const inputs = {};
-  form.append(el("h3", tr(title)), error);
-  for (const f of fields) {
-    let node;
-    if (f.type === "select") {
-      node = el("select");
-      node.append(...f.options.map(([value, label, own]) => new Option(own ? label : tr(label), value)));
-    } else node = input("", f.max, f.type);
-    node.value = f.value || "";
-    const label = el("label", tr(f.label));
-    label.append(node);
-    inputs[f.key] = node;
-    form.append(label);
-  }
-  form.append(el("button", tr("Save")), button(tr("Cancel"), () => shade.remove(), "plain"));
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const values = Object.fromEntries(Object.entries(inputs).map(([k, n]) => [k, n.value.trim()]));
-    const problem = save(values);
-    if (problem) error.textContent = tr(problem);
-    else shade.remove();
-  };
-  shade.append(form);
-  parent.append(shade);
 }
 
 function askTwoMinutes(parent, park, doNow) {
@@ -94,7 +34,7 @@ function askTwoMinutes(parent, park, doNow) {
 
 // path: ["users", uid] or ["users", uid, "children", childId]
 // mode: "adult", "juniors" or "kids". reading: a parent looking at a child's space
-export function openSpace(path, mode, reading) {
+export function openSpace(path, mode, reading, name) {
   closeSpace();
   const data = { goals: [], tasks: [], journal: [], parked: [] };
   const col = (kind) => collection(db, ...path, kind);
@@ -104,9 +44,8 @@ export function openSpace(path, mode, reading) {
   const change = (kind, id, value) => updateDoc(doc(db, ...path, kind, id), value).catch(fail);
   const remove = (kind, id) => deleteDoc(doc(db, ...path, kind, id)).catch(fail);
   const askRemove = (kind, id) => confirm(tr("Delete this?")) && remove(kind, id);
-  const canDelete = !reading && mode === "adult";
-
-  const pages = { home: el("section"), journal: el("section"), goals: el("section"), history: el("section") };
+  
+  const pages = { home: el("section"), journal: el("section"), goals: el("section"), history: el("section"), memories: el("section") };
   const lists = {};
   const list = (page, name, title) => {
     if (title) pages[page].append(el("h2", tr(title)));
@@ -157,41 +96,14 @@ export function openSpace(path, mode, reading) {
   list("history", "finished", "Finished tasks");
   list("history", "deleted", "Deleted tasks");
 
+  const diary = createDiary({
+    path, mode, reading, name, host: box, add, change, remove, fail,
+    page: pages.journal, memoryPage: reading ? null : pages.memories
+  });
   if (!reading) {
-    // Journal
-    let feeling = "";
-    const form = el("form");
-    const faces = el("div", "", "faces");
-    FACES.forEach((face) => {
-      const b = button(face, () => {
-        feeling = face;
-        [...faces.children].forEach((c) => c.classList.toggle("picked", c === b));
-      }, "face");
-      faces.append(b);
-    });
-    const text = input(tr("Write in English or Malayalam"), 5000, "area");
-    const idea = el("p", "", "note");
-    idea.hidden = true;
-    let next = 0;
-    const ideas = mode === "kids" ? IDEAS : [...IDEAS, "Will this matter in 10 days, 10 months, 10 years?"];
-    form.append(el("p", tr("How do you feel?")), faces,
-      button(tr("💡 Ideas"), () => { idea.hidden = false; idea.textContent = tr(ideas[next++ % ideas.length]); }, "plain"),
-      idea, text, el("button", tr("Save")));
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      if (!feeling && !text.value.trim()) { message.textContent = tr("Pick a face or write something."); return; }
-      message.textContent = "";
-      add("journal", { text: text.value.trim(), feeling, date: today() });
-      form.reset();
-      feeling = "";
-      idea.hidden = true;
-      [...faces.children].forEach((c) => c.classList.remove("picked"));
-    };
-    pages.journal.append(el("h2", tr("Journal")), form);
+    pages.journal.append(button(tr("👨‍👩‍👧 Family memories"), () => { open("memories"); scrollTo(0, 0); }, "plain"));
+    pages.memories.prepend(button(tr("← Back to diary"), () => open("journal"), "plain"));
   }
-  lists.wing = el("p");
-  pages.journal.append(lists.wing);
-  list("journal", "journal", reading ? "Journal" : "");
 
   if (!reading) {
     // Goals
@@ -220,12 +132,7 @@ export function openSpace(path, mode, reading) {
     items.forEach((item) => {
       const card = el("div", "", "card");
       draw(card, item);
-      const buttons = [...card.querySelectorAll(":scope > button")];
-      if (buttons.length) {
-        const row = el("div", "", "actions");
-        row.append(...buttons);
-        card.append(row);
-      }
+      tidy(card);
       lists[name].append(card);
     });
   }
@@ -282,30 +189,7 @@ export function openSpace(path, mode, reading) {
         button(tr("Clear"), () => remove("parked", p.id), "plain"));
     });
 
-    const count = data.journal.length;
-    lists.wing.textContent = count ? tr("🪶 My wing: {n} feathers", { n: count }) : "";
-    fill("journal", [...data.journal].sort(newest), "Your story starts here.", (card, j) => {
-      card.append(el("small", j.date + (j.edited ? tr(" · edited") : "")), el("p", ((j.feeling || "") + " " + j.text).trim(), "entry"));
-      if (j.star) card.append(el("p", tr("⭐ A star from your parent")));
-      if (j.note) card.append(el("p", "💬 " + j.note, "note"));
-      if (reading) card.append(
-        button(tr(j.star ? "Remove star" : "⭐ Give a star"), () => change("journal", j.id, { star: !j.star })),
-        button(tr("💬 Write a kind note"), () => {
-          const note = prompt(tr("Your note"), j.note || "");
-          if (note !== null) change("journal", j.id, { note: note.trim().slice(0, 300) });
-        }, "plain"));
-      const editable = () => mode === "adult" || j.date === today();
-      if (!reading && editable()) card.append(button(tr("Edit"), () => editBox(box, "Edit entry", [
-        { key: "feeling", label: "Feeling", value: j.feeling, type: "select",
-          options: [["", "No face"], ...FACES.map((f) => [f, f, true])] },
-        { key: "text", label: "Entry", value: j.text, type: "area", max: 5000 }
-      ], (v) => {
-        if (!editable()) return "This entry can only be changed on the day it was written.";
-        if (!v.feeling && !v.text) return "Pick a face or write something.";
-        change("journal", j.id, { ...v, edited: true });
-      }), "plain"));
-      if (canDelete) card.append(button(tr("Delete"), () => askRemove("journal", j.id), "plain"));
-    });
+    diary.render(data.journal);
 
     const goals = [...data.goals].sort(newest);
     fill("goals", goals, "No goals yet.", (card, g) => {
@@ -350,6 +234,7 @@ export function openSpace(path, mode, reading) {
     show();
   }, fail));
   show();
+  stops.push(diary.stop);
 
   return open;
 }

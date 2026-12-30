@@ -32,7 +32,7 @@ service cloud.firestore {
       // My own goals, tasks, journal and parked thoughts
       match /{kind}/{itemId} {
         allow read, write: if isApproved() && request.auth.uid == userId
-          && kind in ['goals', 'tasks', 'journal', 'parked'];
+          && kind in ['goals', 'tasks', 'journal', 'parked', 'memories'];
       }
 
       // Parent PIN (scrambled)

@@ -75,3 +75,20 @@ footer .link { display: inline; width: auto; min-height: 0; padding: 4px; margin
 .breath { width: 110px; height: 110px; margin: 36px auto; border-radius: 50%; background: radial-gradient(#bfe3fb, #2aa3e8); transform: scale(.8); transition-property: transform; transition-timing-function: ease-in-out; }
 .calmWords { font-size: 20px; min-height: 90px; }
 .calm .note { font-size: 14px; text-align: left; }
+
+.monthRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.monthRow button { width: 56px; margin: 0; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; text-align: center; }
+.days button.day { min-height: 46px; margin: 0; padding: 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: normal; line-height: 1.2; background: #f3f8fd; color: var(--ink); border: 2px solid transparent; }
+.days button.now { border-color: var(--sun); }
+.days button.picked { border-color: var(--blue); background: var(--soft); }
+.toggle.picked { background: #ffe0e6; }
+.stickers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; }
+.stickers .sticker { margin: 0; font-size: 26px; background: #fbfdff; border: 2px solid var(--line); }
+.stickers .sticker.picked { border-color: var(--blue); background: var(--soft); }
+.bigStickers { font-size: 26px; }
+.pad canvas { display: block; width: 100%; aspect-ratio: 1; border: 2px solid var(--line); border-radius: 14px; touch-action: none; background: #fff; }
+.colours { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.colours button { min-height: 36px; padding: 0; border: 2px solid var(--line); color: var(--ink); }
+.colours button.picked { border: 4px solid #7cc3f2; }
+.drawing { display: block; width: 100%; max-width: 280px; margin: 8px auto; border: 1px solid var(--line); border-radius: 12px; }

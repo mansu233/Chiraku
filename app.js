@@ -19,6 +19,8 @@ let view = null;      // null = my own space, or { id, child, reading }
 let tab = "home";
 let showTab = null;
 let kids = [];
+let myName = "";
+let badges = [];  // watches for children's new diary entries
 
 // Remembers that this phone is in a child's space, so a refresh does not unlock it
 const LOCK = "chiraku-lock";
@@ -93,6 +95,11 @@ async function restore() {
 }
 
 $("setPin").onclick = () => newPin(me.uid).then((saved) => saved && alert(tr("PIN saved."))).catch(fail);
+
+function stopBadges() {
+  badges.forEach((unwatch) => unwatch());
+  badges = [];
+}
 
 function stop(key) {
   if (stops[key]) stops[key]();
@@ -195,7 +202,7 @@ function go(next) {
   closeSpace();
   if (approved) {
     const path = view ? ["users", me.uid, "children", view.id] : ["users", me.uid];
-    showTab = openSpace(path, view ? view.child.view : "adult", reading);
+    showTab = openSpace(path, view ? view.child.view : "adult", reading, view ? view.child.name : myName);
   }
   select("home");
 }
@@ -208,6 +215,7 @@ $("talk").onclick = () => {
 
 onAuthStateChanged(auth, async (user) => {
   ["profile", "children", "pending"].forEach(stop);
+  stopBadges();
   closeSpace();
   me = user;
   document.body.classList.toggle("inside", !!user);
@@ -243,6 +251,7 @@ onAuthStateChanged(auth, async (user) => {
 
 function showProfile(profile, changed) {
   say("");
+  myName = profile.name;
   approved = profile.status === "approved";
   isAdmin = approved && profile.role === "admin";
   if (approved) $("welcome").textContent = tr(isAdmin ? "Welcome, {name} (Admin)!" : "Welcome, {name}!", { name: profile.name });
@@ -266,6 +275,8 @@ async function removeChild(id, name) {
       const found = await getDocs(collection(db, ...path, kind));
       await Promise.all(found.docs.map((d) => deleteDoc(d.ref)));
     }
+    const memories = await getDocs(query(collection(db, "users", me.uid, "memories"), where("owner", "==", id)));
+    await Promise.all(memories.docs.map((d) => deleteDoc(d.ref)));
     await deleteDoc(doc(db, ...path));
   } catch (error) {
     fail(error);
@@ -283,6 +294,7 @@ function showChildren() {
   };
   stops.children = onSnapshot(children, (list) => {
     kids = list.docs;
+    stopBadges();
     $("children").replaceChildren();
     $("alerts").replaceChildren();
     if (list.empty) $("children").textContent = tr("No children added yet.");
@@ -292,11 +304,16 @@ function showChildren() {
       if (child.needsTalk) $("alerts").append(card(tr("❗ {name} needs to talk with you.", { name: child.name }), [
         [tr("We talked"), () => updateDoc(item.ref, { needsTalk: false }).catch(fail)]
       ]));
-      $("children").append(card(child.name + " (" + tr(child.view === "kids" ? "Kids" : "Juniors") + ")", [
+      const childCard = card(child.name + " (" + tr(child.view === "kids" ? "Kids" : "Juniors") + ")", [
         [tr("Open for {name}", { name: child.name }), () => openForChild(id, child)],
         [tr("Read entries"), () => go({ id, child, reading: true })],
         [tr("Remove"), () => removeChild(id, child.name), "plain"]
-      ]));
+      ]);
+      const badge = document.createElement("p");
+      childCard.insertBefore(badge, childCard.lastChild);
+      badges.push(onSnapshot(query(collection(db, "users", me.uid, "children", id, "journal"), where("seen", "==", false)),
+        (unread) => { badge.textContent = unread.docs.length ? tr("🔵 New entries: {n}", { n: unread.docs.length }) : ""; }, fail));
+      $("children").append(childCard);
     });
   }, fail);
 }

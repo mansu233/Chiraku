@@ -1,5 +1,5 @@
 // Languages and version number. English text is the key; Malayalam is the translation.
-export const VERSION = "1.3.0";
+export const VERSION = "1.4.0";
 
 const ML = {
   // Start and sign in
@@ -199,7 +199,33 @@ const ML = {
 
   // Version
   "What's new": "പുതിയത് എന്താണ്",
-  "The calm minute now speaks Malayalam in our own recorded voice.": "ശാന്തമായ ഒരു മിനിറ്റ് ഇപ്പോൾ നമ്മുടെ സ്വന്തം ശബ്ദത്തിൽ മലയാളം സംസാരിക്കുന്നു."
+  "A new diary: calendar, search, favourites, drawing and family memories.": "പുതിയ ഡയറി: കലണ്ടർ, തിരയൽ, ഇഷ്ടപ്പെട്ടവ, ചിത്രംവര, കുടുംബ ഓർമ്മകൾ.",
+
+  // Diary
+  "Diary": "ഡയറി",
+  "My diary": "എന്റെ ഡയറി",
+  "One good thing": "ഒരു നല്ല കാര്യം",
+  "One wish": "ഒരു ആഗ്രഹം",
+  "Draw something": "എന്തെങ്കിലും വരയ്ക്കൂ",
+  "Clear drawing": "ചിത്രം മായ്ക്കുക",
+  "Drawing": "ചിത്രം",
+  "Search my diary": "ഡയറിയിൽ തിരയുക",
+  "❤️ Favourites": "❤️ ഇഷ്ടപ്പെട്ടവ",
+  "Favourite": "ഇഷ്ടപ്പെട്ടത്",
+  "Previous month": "കഴിഞ്ഞ മാസം",
+  "Next month": "അടുത്ത മാസം",
+  "Shared with family": "കുടുംബവുമായി പങ്കിട്ടു",
+  "Share with family": "കുടുംബവുമായി പങ്കിടുക",
+  "Stop sharing": "പങ്കിടൽ നിർത്തുക",
+  "🔵 New entries": "🔵 പുതിയ എഴുത്തുകൾ",
+  "🔵 New entries: {n}": "🔵 പുതിയ എഴുത്തുകൾ: {n}",
+  "Search results": "തിരഞ്ഞു കിട്ടിയവ",
+  "Nothing here.": "ഇവിടെ ഒന്നുമില്ല.",
+  "Family memories": "കുടുംബ ഓർമ്മകൾ",
+  "👨‍👩‍👧 Family memories": "👨‍👩‍👧 കുടുംബ ഓർമ്മകൾ",
+  "← Back to diary": "← ഡയറിയിലേക്ക്",
+  "No shared memories yet.": "പങ്കിട്ട ഓർമ്മകൾ ഇല്ല.",
+  "Remove from family page": "കുടുംബ പേജിൽ നിന്ന് മാറ്റുക"
 };
 
 let saved = "en";
