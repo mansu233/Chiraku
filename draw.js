@@ -4,7 +4,7 @@ import { el, button } from "./ui.js";
 
 const COLOURS = ["#13314b", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#ffffff"];
 
-export function drawingPad() {
+export function drawingPad(onChange = () => {}) {
   const node = el("div", "", "pad");
   const canvas = el("canvas");
   canvas.width = canvas.height = 400;
@@ -12,11 +12,13 @@ export function drawingPad() {
   let colour = COLOURS[0];
   let used = false;
   let last = null;
+  let touched = false;
 
   function clear() {
     pen.fillStyle = "#ffffff";
     pen.fillRect(0, 0, 400, 400);
     used = false;
+    touched = true;
   }
   function point(e) {
     const box = canvas.getBoundingClientRect();
@@ -32,6 +34,8 @@ export function drawingPad() {
     pen.stroke();
     last = to;
     if (colour !== "#ffffff") used = true;
+    touched = true;
+    onChange();
   }
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
@@ -50,9 +54,20 @@ export function drawingPad() {
     b.style.background = c;
     colours.append(b);
   });
+  // Puts a saved drawing back on the pad
+  function load(data) {
+    if (typeof data !== "string" || !data.startsWith("data:image/")) return;
+    used = true;
+    const image = new Image();
+    image.onload = () => pen.drawImage(image, 0, 0, 400, 400);
+    image.src = data;
+    saved = data;
+  }
+  let saved = "";
   clear();
-  node.append(colours, canvas, button(tr("Clear drawing"), clear, "plain"));
-  return { node, clear, picture: () => (used ? canvas.toDataURL("image/png") : "") };
+  touched = false;
+  node.append(colours, canvas, button(tr("Clear drawing"), () => { clear(); onChange(); }, "plain"));
+  return { node, clear, load, picture: () => (used ? (touched ? canvas.toDataURL("image/png") : saved) : "") };
 }
 
 // Shows a saved drawing, only if it really is a picture

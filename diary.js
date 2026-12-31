@@ -3,18 +3,39 @@ import { db } from "./firebase-config.js";
 import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { tr, lang } from "./lang.js";
-import { el, button, input, today, tidy, editBox } from "./ui.js";
-import { drawingPad, picture } from "./draw.js";
+import { el, button, input, today, tidy } from "./ui.js";
+import { picture } from "./draw.js";
+import { openWriter, TAGS, THEMES } from "./writer.js";
+import { isPhoto, isVoice } from "./media.js";
 
-const FACES = ["😄", "🙂", "😐", "😟", "😢"];
-const STICKERS = ["🏫", "⚽", "👨‍👩‍👧", "🍲", "📚", "🌳", "🎨", "🕌"];
-const IDEAS = [
-  "One good thing today", "One thing I tried", "One small step for tomorrow",
-  "What did I learn? Explain it to a 5-year-old", "What did I do well?",
-  "What was hard? What did it teach me?", "What am I thankful for?"
-];
 const locale = lang === "ml" ? "ml-IN" : "en-GB";
 const niceDate = (date) => new Date(date + "T12:00:00").toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+
+// Everything written on a page, shown the same way in the diary and on the family page
+function contents(card, j) {
+  if (THEMES.includes(j.theme)) card.dataset.theme = j.theme;
+  if (j.title) card.append(el("h3", j.title, "handwriting"));
+  const words = ((j.feeling || "") + " " + (j.text || "")).trim();
+  if (words) card.append(el("p", words, "entry handwriting"));
+  if (j.stickers) card.append(el("p", j.stickers, "bigStickers"));
+  const image = picture(j.drawing);
+  if (image) card.append(image);
+  if (isPhoto(j.photo)) {
+    const photo = el("img", "", "drawing");
+    photo.src = j.photo;
+    photo.alt = tr("Photo");
+    card.append(photo);
+  }
+  if (isVoice(j.voice)) {
+    const player = el("audio");
+    player.controls = true;
+    player.src = j.voice;
+    card.append(player);
+  }
+  if (Array.isArray(j.tags) && j.tags.length) {
+    card.append(el("small", j.tags.map((t) => "# " + (TAGS.includes(t) ? tr(t) : t)).join("  ")));
+  }
+}
 
 export function createDiary({ path, mode, reading, name, page, memoryPage, host, add, change, remove, fail }) {
   const uid = path[1];
@@ -27,80 +48,36 @@ export function createDiary({ path, mode, reading, name, page, memoryPage, host,
 
   const share = (j) => {
     setDoc(memory(j.id), {
-      owner, name, date: j.date, text: j.text || "", feeling: j.feeling || "",
-      stickers: j.stickers || "", drawing: j.drawing || "", createdAt: j.createdAt
+      owner, name, date: j.date, title: j.title || "", text: j.text || "", feeling: j.feeling || "",
+      stickers: j.stickers || "", tags: j.tags || [], theme: j.theme || "", drawing: j.drawing || "",
+      photo: j.photo || "", voice: j.voice || "", createdAt: j.createdAt
     }).then(() => change("journal", j.id, { shared: true })).catch(fail);
   };
   const unshare = (id) => deleteDoc(memory(id)).then(() => change("journal", id, { shared: false })).catch(fail);
 
-  // ---- writing today's page ----
-  page.append(el("h2", reading ? tr("Diary") : tr("My diary")));
-  if (!reading) {
-    let feeling = "";
-    const stickers = new Set();
-    const form = el("form");
-    const error = el("p", "", "error");
-    const faces = el("div", "", "faces");
-    FACES.forEach((face) => {
-      const b = button(face, () => {
-        feeling = face;
-        [...faces.children].forEach((c) => c.classList.toggle("picked", c === b));
-      }, "face");
-      faces.append(b);
-    });
-    form.append(el("h3", niceDate(today())), el("p", tr("How do you feel?")), faces);
-
-    let boxes = [];
-    let pad = null;
-    let text = null;
-    if (mode === "kids") {
-      const stickerRow = el("div", "", "stickers");
-      STICKERS.forEach((s) => {
-        const b = button(s, () => {
-          if (stickers.has(s)) stickers.delete(s); else stickers.add(s);
-          b.classList.toggle("picked", stickers.has(s));
-        }, "sticker");
-        stickerRow.append(b);
-      });
-      boxes = [["🌟", "One good thing"], ["✋", "One thing I tried"], ["💫", "One wish"]].map(([icon, label]) => {
-        const field = input(icon + " " + tr(label), 300);
-        field.dataset.icon = icon;
-        return field;
-      });
-      pad = drawingPad();
-      form.append(stickerRow, ...boxes, el("p", tr("Draw something")), pad.node);
-    } else {
-      text = input(tr("Write in English or Malayalam"), 5000, "area");
-      const idea = el("p", "", "note");
-      idea.hidden = true;
-      let next = 0;
-      const ideas = [...IDEAS, "Will this matter in 10 days, 10 months, 10 years?"];
-      form.append(button(tr("💡 Ideas"), () => { idea.hidden = false; idea.textContent = tr(ideas[next++ % ideas.length]); }, "plain"), idea, text);
-    }
-    form.append(error, el("button", tr("Save")));
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      const written = mode === "kids"
-        ? boxes.filter((b) => b.value.trim()).map((b) => b.dataset.icon + " " + b.value.trim()).join("\n")
-        : text.value.trim();
-      const drawing = pad ? pad.picture() : "";
-      if (!feeling && !written && !stickers.size && !drawing) {
-        error.textContent = tr("Pick a face or write something.");
-        return;
+  // ---- writing ----
+  let writer = null;
+  const mayEdit = (j) => mode === "adult" || j.date === today();
+  function write(j) {
+    writer = openWriter({
+      host, mode, entry: j,
+      save: (data, date) => {
+        if (j) {
+          if (!mayEdit(j)) return "This entry can only be changed on the day it was written.";
+          change("journal", j.id, { ...data, edited: true, seen: mode === "adult" });
+          if (j.shared) share({ ...j, ...data });
+        } else {
+          add("journal", { ...data, date, seen: mode === "adult" });
+          chosen = date;
+          month = date.slice(0, 7);
+          search.value = "";
+          render(entries);
+        }
       }
-      error.textContent = "";
-      add("journal", { text: written, feeling, stickers: [...stickers].join(""), drawing, date: today(), seen: mode === "adult" });
-      chosen = today();
-      month = chosen.slice(0, 7);
-      form.reset();
-      feeling = "";
-      stickers.clear();
-      if (pad) pad.clear();
-      form.querySelectorAll(".picked.face, .picked.sticker").forEach((n) => n.classList.remove("picked"));
-      render(entries);
-    };
-    page.append(form);
+    });
   }
+  page.append(el("h2", reading ? tr("Diary") : tr("My diary")));
+  if (!reading) page.append(button(tr("✏️ Write"), () => write(null), "writeButton"));
 
   // ---- looking back ----
   const newBox = el("div");
@@ -149,11 +126,7 @@ export function createDiary({ path, mode, reading, name, page, memoryPage, host,
   function entryCard(j) {
     const card = el("div", "", "card");
     card.append(el("small", niceDate(j.date) + (j.edited ? tr(" · edited") : "")));
-    const words = ((j.feeling || "") + " " + (j.text || "")).trim();
-    if (words) card.append(el("p", words, "entry"));
-    if (j.stickers) card.append(el("p", j.stickers, "bigStickers"));
-    const image = picture(j.drawing);
-    if (image) card.append(image);
+    contents(card, j);
     if (j.star) card.append(el("p", tr("⭐ A star from your parent")));
     if (j.note) card.append(el("p", "💬 " + j.note, "note"));
     if (j.shared) card.append(el("small", tr("Shared with family")));
@@ -166,21 +139,11 @@ export function createDiary({ path, mode, reading, name, page, memoryPage, host,
           if (note !== null) change("journal", j.id, { note: note.trim().slice(0, 300) });
         }, "plain"));
     } else {
-      const editable = () => mode === "adult" || j.date === today();
       card.append(
         button(j.favourite ? "❤️" : "🤍", () => change("journal", j.id, { favourite: !j.favourite }), "plain"),
         button(tr(j.shared ? "Stop sharing" : "Share with family"), () => (j.shared ? unshare(j.id) : share(j)), "plain"));
       card.lastChild.previousSibling.setAttribute("aria-label", tr("Favourite"));
-      if (editable()) card.append(button(tr("Edit"), () => editBox(host, "Edit entry", [
-        { key: "feeling", label: "Feeling", value: j.feeling, type: "select",
-          options: [["", "No face"], ...FACES.map((f) => [f, f, true])] },
-        { key: "text", label: "Entry", value: j.text, type: "area", max: 5000 }
-      ], (v) => {
-        if (!editable()) return "This entry can only be changed on the day it was written.";
-        if (!v.feeling && !v.text && !j.drawing && !j.stickers) return "Pick a face or write something.";
-        change("journal", j.id, { ...v, edited: true, seen: mode === "adult" });
-        if (j.shared) share({ ...j, ...v });
-      }), "plain"));
+      if (mayEdit(j)) card.append(button(tr("Edit"), () => write(j), "plain"));
       if (mode === "adult") card.append(button(tr("Delete"), () => {
         if (!confirm(tr("Delete this?"))) return;
         if (j.shared) deleteDoc(memory(j.id)).catch(fail);
@@ -207,7 +170,7 @@ export function createDiary({ path, mode, reading, name, page, memoryPage, host,
 
     const text = search.value.trim().toLowerCase();
     let found = entries;
-    if (text) found = found.filter((j) => [j.text, j.note, j.date, j.feeling, j.stickers].join(" ").toLowerCase().includes(text));
+    if (text) found = found.filter((j) => [j.title, j.text, j.note, j.date, j.feeling, j.stickers, ...(j.tags || []).flatMap((t) => [t, tr(t)])].join(" ").toLowerCase().includes(text));
     if (favouritesOnly) found = found.filter((j) => j.favourite);
     if (!text && !favouritesOnly) found = found.filter((j) => j.date === chosen);
     heading.textContent = text ? tr("Search results") : favouritesOnly ? tr("❤️ Favourites") : niceDate(chosen);
@@ -227,11 +190,7 @@ export function createDiary({ path, mode, reading, name, page, memoryPage, host,
       for (const m of items) {
         const card = el("div", "", "card");
         card.append(el("h3", m.name), el("small", niceDate(m.date)));
-        const words = ((m.feeling || "") + " " + (m.text || "")).trim();
-        if (words) card.append(el("p", words, "entry"));
-        if (m.stickers) card.append(el("p", m.stickers, "bigStickers"));
-        const image = picture(m.drawing);
-        if (image) card.append(image);
+        contents(card, m);
         // Your own memory, or any memory if you are the parent
         if (m.owner === owner || mode === "adult") card.append(button(tr("Remove from family page"), () => {
           deleteDoc(memory(m.id)).then(() => {
@@ -246,5 +205,6 @@ export function createDiary({ path, mode, reading, name, page, memoryPage, host,
   }
 
   render([]);
-  return { render, stop };
+  const unwatch = stop;
+  return { render, stop: () => { if (writer) writer.close(); unwatch(); } };
 }

@@ -1,5 +1,5 @@
 // Languages and version number. English text is the key; Malayalam is the translation.
-export const VERSION = "1.4.0";
+export const VERSION = "1.5.0";
 
 const ML = {
   // Start and sign in
@@ -199,7 +199,37 @@ const ML = {
 
   // Version
   "What's new": "പുതിയത് എന്താണ്",
-  "A new diary: calendar, search, favourites, drawing and family memories.": "പുതിയ ഡയറി: കലണ്ടർ, തിരയൽ, ഇഷ്ടപ്പെട്ടവ, ചിത്രംവര, കുടുംബ ഓർമ്മകൾ.",
+  "A full screen writing page with themes, photo, voice note and tags.": "തീമുകളും ഫോട്ടോയും ശബ്ദക്കുറിപ്പും ടാഗുകളും ഉള്ള പൂർണ്ണ സ്ക്രീൻ എഴുത്ത് പേജ്.",
+
+  // Writing page
+  "✏️ Write": "✏️ എഴുതാം",
+  "Title": "തലക്കെട്ട്",
+  "Photo": "ഫോട്ടോ",
+  "Voice": "ശബ്ദം",
+  "Draw": "വര",
+  "Stickers": "സ്റ്റിക്കർ",
+  "Idea": "ആശയം",
+  "Tags": "ടാഗ്",
+  "Theme": "തീം",
+  "🌙 Night sky": "🌙 രാത്രി ആകാശം",
+  "🌅 Morning sky": "🌅 പ്രഭാത ആകാശം",
+  "📄 Paper": "📄 കടലാസ്",
+  "School": "സ്കൂൾ",
+  "Friends": "കൂട്ടുകാർ",
+  "Travel": "യാത്ര",
+  "Personal": "സ്വകാര്യം",
+  "Your own tag": "സ്വന്തം ടാഗ്",
+  "Remove photo": "ഫോട്ടോ മാറ്റുക",
+  "Remove voice note": "ശബ്ദക്കുറിപ്പ് മാറ്റുക",
+  "Preparing the photo...": "ഫോട്ടോ തയ്യാറാക്കുന്നു...",
+  "This photo could not be opened.": "ഈ ഫോട്ടോ തുറക്കാനായില്ല.",
+  "🔴 Start recording": "🔴 റെക്കോർഡ് ചെയ്യാം",
+  "⏹ Stop ({n} seconds left)": "⏹ നിർത്തുക ({n} സെക്കൻഡ് ബാക്കി)",
+  "Cannot use the microphone. Please allow it in your browser.": "മൈക്രോഫോൺ ഉപയോഗിക്കാനാകുന്നില്ല. ബ്രൗസറിൽ അനുമതി നൽകൂ.",
+  "Record up to {n} seconds.": "{n} സെക്കൻഡ് വരെ റെക്കോർഡ് ചെയ്യാം.",
+  "Stop the recording first.": "ആദ്യം റെക്കോർഡിംഗ് നിർത്തൂ.",
+  "This page is too big. Remove the photo or voice note.": "ഈ പേജ് വളരെ വലുതാണ്. ഫോട്ടോയോ ശബ്ദക്കുറിപ്പോ മാറ്റൂ.",
+  "Close without saving?": "സേവ് ചെയ്യാതെ അടയ്ക്കണോ?",
 
   // Diary
   "Diary": "ഡയറി",
