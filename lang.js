@@ -1,5 +1,5 @@
 // Languages and version number. English text is the key; Malayalam is the translation.
-export const VERSION = "1.7.0";
+export const VERSION = "1.8.0";
 
 const ML = {
   // Start and sign in
@@ -199,7 +199,15 @@ const ML = {
 
   // Version
   "What's new": "പുതിയത് എന്താണ്",
-  "A star jar, Skip without penalty, identity lines, habit cues and Read to me for children.": "സ്റ്റാർ ഭരണി, പിഴയില്ലാത്ത Skip, ഞാൻ ആരാണ് വരികൾ, ശീല സൂചനകൾ, കുട്ടികൾക്ക് വായിച്ചുകേൾക്കൽ.",
+  "One Ikigai rule a day with a tiny step, and a page with all 10 rules.": "ദിവസവും ഒരു ഇക്കിഗായ് നിയമവും ചെറിയ ചുവടും, 10 നിയമങ്ങളും ഉള്ള ഒരു പേജും.",
+
+  // Ikigai
+  "🌸 Today's Ikigai rule": "🌸 ഇന്നത്തെ ഇക്കിഗായ് നിയമം",
+  "Tiny step: {step}": "ചെറിയ ചുവട്: {step}",
+  "✓ Done today": "✓ ഇന്ന് ചെയ്തു",
+  "🌱 Try it": "🌱 ചെയ്തു നോക്കാം",
+  "📖 All 10 rules": "📖 10 നിയമങ്ങളും",
+  "The 10 rules of Ikigai": "ഇക്കിഗായിയുടെ 10 നിയമങ്ങൾ",
 
   // 4-4-1
   "More (optional)": "കൂടുതൽ (വേണമെങ്കിൽ)",

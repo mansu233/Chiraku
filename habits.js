@@ -6,6 +6,7 @@ import { collection, doc, setDoc, onSnapshot }
 import { tr, lang } from "./lang.js";
 import { el, button, today, editBox } from "./ui.js";
 import { coachBox } from "./coach.js";
+import { ruleCard, ruleNumber, words, allRules } from "./ikigai.js";
 
 // key, picture, name for grown-ups and juniors, name for young children
 export const PILLARS = [
@@ -27,6 +28,8 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
   let days = {};
   let ready = false;
   const voice = window.speechSynthesis;
+  const ikigai = el("div", "", "card ikigai");
+  if (!reading) page.append(ikigai); // a child's own card, not needed when a parent reads
   page.append(box);
 
   const fail = (e) => {
@@ -70,7 +73,7 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
     const done = { ...((days[date] || {}).done) };
     if (done[key] === choice) delete done[key];
     else done[key] = choice;
-    save(date, { date, done });
+    save(date, { ...days[date], date, done });
   }
 
   const won = (choice) => choice === "A" || choice === "B";
@@ -84,7 +87,7 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
 
   // Every Plan A or B is one vote for who you are becoming. The jar never empties by itself
   function jar() {
-    const votes = Object.values(days).reduce((sum, d) => sum + Object.values(d.done || {}).filter(won).length, 0);
+    const votes = Object.values(days).reduce((sum, d) => sum + Object.values(d.done || {}).filter(won).length + (d.ikigai ? 1 : 0), 0);
     const full = Math.floor(votes / JAR);
     const inside = votes && votes % JAR === 0 ? JAR : votes % JAR;
     const node = el("div", "", "jarBox");
@@ -96,24 +99,42 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
     return node;
   }
 
-  function read() {
+  function speak(text) {
     voice.cancel();
-    const words = ["My word is " + plan.word + "."];
-    const done = (days[today()] || {}).done || {};
-    PILLARS.forEach((p) => {
-      if (!has(p[0])) return;
-      const action = plan.actions[p[0]];
-      words.push((kids ? p[3] : p[2]) + ". " + (action.a || action.b) + ".");
-      if (action.a && action.b) words.push("Or a tiny one: " + action.b + ".");
-      if (won(done[p[0]])) words.push("You did it!");
-    });
-    const speech = new SpeechSynthesisUtterance(words.join(" "));
+    const speech = new SpeechSynthesisUtterance(text);
     speech.lang = "en-GB";
     speech.rate = 0.85;
     voice.speak(speech);
   }
 
+  function read() {
+    const lines = ["My word is " + plan.word + "."];
+    const done = (days[today()] || {}).done || {};
+    PILLARS.forEach((p) => {
+      if (!has(p[0])) return;
+      const action = plan.actions[p[0]];
+      lines.push((kids ? p[3] : p[2]) + ". " + (action.a || action.b) + ".");
+      if (action.a && action.b) lines.push("Or a tiny one: " + action.b + ".");
+      if (won(done[p[0]])) lines.push("You did it!");
+    });
+    speak(lines.join(" "));
+  }
+
+  // One Ikigai rule a day. Trying it is one more vote; ignoring it costs nothing
+  function drawIkigai() {
+    const date = today();
+    const number = ruleNumber(date);
+    const done = !!(days[date] || {}).ikigai;
+    const canRead = kids && lang === "en" && voice;
+    ikigai.replaceChildren(...ruleCard({
+      number, done,
+      onTry: () => { if (ready) save(date, { ...days[date], date, done: (days[date] || {}).done || {}, ikigai: !done }); },
+      onRead: canRead ? () => speak(words(number).join(" ")) : null
+    }), button(tr("📖 All 10 rules"), () => allRules(host), "link"));
+  }
+
   function render() {
+    drawIkigai();
     box.replaceChildren(el("h3", tr("My 4–4–1")));
     if (problem.textContent) box.prepend(problem);
     if (!ready) return;
@@ -121,6 +142,7 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
       if (reading) return box.append(el("p", tr("Not set up yet.")));
       box.append(el("p", tr(kids ? "Ask a grown-up to help you set it up. 😊" : "One guiding word and four small daily actions. No deadlines.")),
         button(tr("Set up my 4–4–1"), editPlan));
+      if (Object.values(days).some((d) => d.ikigai)) box.append(jar());
       return;
     }
     const done = (days[today()] || {}).done || {};

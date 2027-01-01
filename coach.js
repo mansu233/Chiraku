@@ -57,6 +57,7 @@ export function summary({ mode, lang, plan, days, journal }) {
     const skipped = marks.filter(([, x]) => x === "S");
     if (done.length) lines.push("  Done: " + done.map(([key, x]) => NAMES[key] + " (Plan " + x + ")").join(", "));
     if (skipped.length) lines.push("  Skipped (neutral): " + skipped.map(([key]) => NAMES[key]).join(", "));
+    if ((days[date] || {}).ikigai) lines.push("  Tried the day's Ikigai tiny step");
     journal.filter((j) => j.date === date).forEach((j) => {
       const words = [j.feeling, j.title, j.text].filter(Boolean).join(" - ");
       if (words) lines.push("  Diary: " + words);

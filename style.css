@@ -155,3 +155,6 @@ audio { width: 100%; margin-top: 8px; }
 .jar::before { content: ""; position: absolute; top: -11px; left: 28px; right: 28px; height: 9px; border-radius: 4px; background: #9bc4e4; }
 .jar span { width: 20px; height: 18px; font-size: 14px; line-height: 18px; }
 .jar .bead { width: 18px; height: 18px; margin: 0 1px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe58a, #f2a900); }
+.ikigai h4, .sheet h4 { margin: 10px 0 2px; font-size: 18px; }
+.ikigai .actions button.picked { background: #2e7d32; color: #fff; }
+.sheet { max-width: 420px; margin: 0 auto; }
