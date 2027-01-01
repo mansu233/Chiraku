@@ -133,3 +133,14 @@ body.writing { overflow: hidden; }
 .art { margin-top: auto; padding-top: 12px; }
 .art svg { display: block; width: 100%; height: auto; }
 audio { width: 100%; margin-top: 8px; }
+
+.habits .word { font-size: 24px; margin: 2px 0 8px; }
+.pillar { border: 2px solid var(--line); border-radius: 14px; padding: 10px; margin: 8px 0; }
+.pillar.won { border-color: #43a047; background: #f1faf1; }
+.pillar p { margin: 2px 0; }
+.pillar .tiny { opacity: .75; font-size: 14px; }
+.pillar .actions { margin-top: 6px; }
+.pillar .actions button.picked { background: #2e7d32; color: #fff; }
+.habits.big .pillar strong { font-size: 20px; }
+.habits.big .actions button { min-height: 60px; font-size: 18px; }
+.habits .cheer p { margin: 4px 0; }

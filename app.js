@@ -275,6 +275,13 @@ async function removeChild(id, name) {
       const found = await getDocs(collection(db, ...path, kind));
       await Promise.all(found.docs.map((d) => deleteDoc(d.ref)));
     }
+    // 4-4-1 ticks. Skipped quietly if the new rules are not published yet (then none were saved)
+    try {
+      const habits = await getDocs(collection(db, ...path, "habits"));
+      await Promise.all(habits.docs.map((d) => deleteDoc(d.ref)));
+    } catch (error) {
+      if (error.code !== "permission-denied") throw error;
+    }
     const memories = await getDocs(query(collection(db, "users", me.uid, "memories"), where("owner", "==", id)));
     await Promise.all(memories.docs.map((d) => deleteDoc(d.ref)));
     await deleteDoc(doc(db, ...path));

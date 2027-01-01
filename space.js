@@ -4,6 +4,7 @@ import { tr } from "./lang.js";
 import { openCalm, closeCalm } from "./calm.js";
 import { el, button, input, today, tidy, editBox } from "./ui.js";
 import { createDiary } from "./diary.js";
+import { createHabits } from "./habits.js";
 import { collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -53,9 +54,9 @@ export function openSpace(path, mode, reading, name) {
     pages[page].append(lists[name]);
   };
 
+  const taskForm = el("form");
   if (!reading) {
     // Home: add a task and park a distraction
-    const taskForm = el("form");
     const taskText = input(tr("A task for today"), 200);
     const goalPick = el("select");
     lists.goalPick = goalPick;
@@ -67,8 +68,10 @@ export function openSpace(path, mode, reading, name) {
       add("tasks", { text: taskText.value.trim(), goalId: goalPick.value, date: today(), done: false });
       taskForm.reset();
     };
-    pages.home.append(button(tr("🌿 Calm minute"), () => openCalm(mode === "kids"), "plain"), el("h2", tr("Today")), taskForm);
+    pages.home.append(button(tr("🌿 Calm minute"), () => openCalm(mode === "kids"), "plain"));
   }
+  const habits = createHabits({ path, mode, reading, host: box, page: pages.home, journal: () => data.journal });
+  if (!reading) pages.home.append(el("h2", tr("Today")), taskForm);
   list("home", "tasks", reading ? "Tasks" : "");
   if (!reading) {
     const parkForm = el("form");
@@ -234,7 +237,7 @@ export function openSpace(path, mode, reading, name) {
     show();
   }, fail));
   show();
-  stops.push(diary.stop);
+  stops.push(diary.stop, habits.stop);
 
   return open;
 }

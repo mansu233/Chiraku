@@ -1,5 +1,5 @@
 // Languages and version number. English text is the key; Malayalam is the translation.
-export const VERSION = "1.5.0";
+export const VERSION = "1.6.0";
 
 const ML = {
   // Start and sign in
@@ -44,7 +44,7 @@ const ML = {
   "Your parent will see this. Please also tell a grown-up you trust now.": "രക്ഷിതാവ് ഇത് കാണും. വിശ്വാസമുള്ള ഒരു മുതിർന്നയാളോട് ഇപ്പോൾ തന്നെ പറയുകയും വേണം.",
   "My children": "എന്റെ കുട്ടികൾ",
   "Child's name": "കുട്ടിയുടെ പേര്",
-  "Kids (6–9)": "കിഡ്സ് (6–9)",
+  "Kids (5–9)": "കിഡ്സ് (5–9)",
   "Juniors (10–17)": "ജൂനിയർ (10–17)",
   "Kids": "കിഡ്സ്",
   "Juniors": "ജൂനിയർ",
@@ -199,7 +199,49 @@ const ML = {
 
   // Version
   "What's new": "പുതിയത് എന്താണ്",
-  "A full screen writing page with themes, photo, voice note and tags.": "തീമുകളും ഫോട്ടോയും ശബ്ദക്കുറിപ്പും ടാഗുകളും ഉള്ള പൂർണ്ണ സ്ക്രീൻ എഴുത്ത് പേജ്.",
+  "A new 4–4–1 card with Plan A and B, cheers and an AI coach copy button. Children can join from age 5.": "പ്ലാൻ A, B, അഭിനന്ദനങ്ങൾ, AI കോച്ചിനായി കോപ്പി ബട്ടൺ എന്നിവയുള്ള പുതിയ 4–4–1 കാർഡ്. 5 വയസ്സ് മുതൽ കുട്ടികൾക്ക് ചേരാം.",
+
+  // 4-4-1
+  "My 4–4–1": "എന്റെ 4–4–1",
+  "4–4–1 needs the new Firebase rules. Please ask the admin to publish them.": "4–4–1 പ്രവർത്തിക്കാൻ പുതിയ Firebase rules വേണം. അഡ്മിനോട് publish ചെയ്യാൻ പറയൂ.",
+  "My guiding word (like Kindness or Peace)": "എന്റെ വഴികാട്ടി വാക്ക് (ഉദാ: ദയ, സമാധാനം)",
+  "full action (Plan A)": "മുഴുവൻ പ്രവൃത്തി (പ്ലാൻ A)",
+  "tiny action, 1–5 minutes (Plan B)": "ചെറിയ പ്രവൃത്തി, 1–5 മിനിറ്റ് (പ്ലാൻ B)",
+  "Please type your guiding word.": "വഴികാട്ടി വാക്ക് ടൈപ്പ് ചെയ്യൂ.",
+  "Please fill in at least one action.": "ഒരു പ്രവൃത്തിയെങ്കിലും പൂരിപ്പിക്കൂ.",
+  "Not set up yet.": "ഇനിയും തയ്യാറാക്കിയിട്ടില്ല.",
+  "Ask a grown-up to help you set it up. 😊": "ഇത് തയ്യാറാക്കാൻ ഒരു മുതിർന്നയാളുടെ സഹായം ചോദിക്കൂ. 😊",
+  "One guiding word and four small daily actions. No deadlines.": "ഒരു വഴികാട്ടി വാക്കും ദിവസവും നാല് ചെറിയ പ്രവൃത്തികളും. സമയപരിധിയില്ല.",
+  "Set up my 4–4–1": "എന്റെ 4–4–1 തയ്യാറാക്കാം",
+  "✅ Done today (Plan {x})": "✅ ഇന്ന് ചെയ്തു (പ്ലാൻ {x})",
+  "⭐ I did it!": "⭐ ഞാൻ ചെയ്തു!",
+  "🌱 Tiny one!": "🌱 ചെറുത് ചെയ്തു!",
+  "Plan A ✓": "പ്ലാൻ A ✓",
+  "Plan B ✓": "പ്ലാൻ B ✓",
+  "🪶 4–4–1 feathers: {n}": "🪶 4–4–1 തൂവലുകൾ: {n}",
+  "Change my 4–4–1": "എന്റെ 4–4–1 മാറ്റാം",
+  "📋 Copy for AI coach": "📋 AI കോച്ചിനായി കോപ്പി",
+  "🎉 Hooray! You were a “{word}” star today!": "🎉 ഹൂറേ! ഇന്ന് നീ ഒരു “{word}” സ്റ്റാർ ആയിരുന്നു!",
+  "✨ Today you lived your word: “{word}”.": "✨ ഇന്ന് നിങ്ങളുടെ വാക്ക് ജീവിച്ചു: “{word}”.",
+  "🌟 You did: {list}": "🌟 നീ ചെയ്തത്: {list}",
+  "Wins: {list}": "നേട്ടങ്ങൾ: {list}",
+  "🌈 Next time you can try: {step}": "🌈 അടുത്ത തവണ ഇത് നോക്കാം: {step}",
+  "If you like, next: {step}": "ഇഷ്ടമെങ്കിൽ അടുത്തത്: {step}",
+  "🤗 Big hug! Sweet dreams.": "🤗 ഒരു വലിയ കെട്ടിപ്പിടുത്തം! ശുഭസ്വപ്നങ്ങൾ.",
+  "Everything for today. Enjoy your rest.": "ഇന്നത്തേതെല്ലാം കഴിഞ്ഞു. വിശ്രമം ആസ്വദിക്കൂ.",
+  "Health": "ആരോഗ്യം",
+  "Relationships": "ബന്ധങ്ങൾ",
+  "Family and friends": "കുടുംബവും കൂട്ടുകാരും",
+  "Career and growth": "ജോലിയും വളർച്ചയും",
+  "Learn and play": "പഠനവും കളിയും",
+  "Money and duties": "പണവും ചുമതലകളും",
+  "Helping at home": "വീട്ടിൽ സഹായം",
+  "Text to copy": "കോപ്പി ചെയ്യാനുള്ള എഴുത്ത്",
+  "Copy for AI coach": "AI കോച്ചിനായി കോപ്പി",
+  "This leaves the app when you paste it. Remove names and private things first.": "പേസ്റ്റ് ചെയ്യുമ്പോൾ ഇത് ആപ്പിന് പുറത്തുപോകും. ആദ്യം പേരുകളും സ്വകാര്യ കാര്യങ്ങളും മായ്ക്കൂ.",
+  "📋 Copy": "📋 കോപ്പി",
+  "Copied. Now paste it into your AI chat.": "കോപ്പി ചെയ്തു. ഇനി AI ചാറ്റിൽ പേസ്റ്റ് ചെയ്യൂ.",
+  "Press and hold the text, then choose Copy.": "എഴുത്തിൽ അമർത്തിപ്പിടിച്ച് Copy തിരഞ്ഞെടുക്കൂ.",
 
   // Writing page
   "✏️ Write": "✏️ എഴുതാം",
