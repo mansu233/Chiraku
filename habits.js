@@ -1,5 +1,5 @@
 // My 4-4-1: four life pillars, one small action for each, and one guiding word.
-// Plan A is the full habit, Plan B a tiny version. Both count. Nothing is ever marked as missed.
+// Plan A is the full habit, Plan B a tiny version. Both count. A skip is neutral and nothing is lost.
 import { db } from "./firebase-config.js";
 import { collection, doc, setDoc, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -15,6 +15,8 @@ export const PILLARS = [
   ["duty", "🧺", "Money and duties", "Helping at home"]
 ];
 
+const JAR = 30; // votes that fill one jar
+
 export function createHabits({ path, mode, reading, host, page, journal }) {
   const kids = mode === "kids";
   const ref = (id) => doc(db, ...path, "habits", id);
@@ -24,6 +26,7 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
   let plan = null;
   let days = {};
   let ready = false;
+  const voice = window.speechSynthesis;
   page.append(box);
 
   const fail = (e) => {
@@ -40,24 +43,74 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
     PILLARS.forEach((p) => {
       const action = old.actions[p[0]] || {};
       fields.push(
-        { key: p[0] + "A", label: label(p) + " · " + tr("full action (Plan A)"), value: action.a, max: 100 },
-        { key: p[0] + "B", label: label(p) + " · " + tr("tiny action, 1–5 minutes (Plan B)"), value: action.b, max: 100 });
+        { heading: label(p) },
+        { key: p[0] + "A", label: "Full action (Plan A)", value: action.a, max: 100 },
+        { key: p[0] + "B", label: "Tiny action, under 2 minutes (Plan B)", value: action.b, max: 100 },
+        { key: p[0] + "V", label: "Who I am (like: I am an active person)", value: action.vision, max: 100, more: true },
+        { key: p[0] + "C", label: "When I do it (like: after morning tea)", value: action.cue, max: 80, more: true });
+      if (mode === "adult") {
+        fields.push({ key: p[0] + "R", label: "How is this going now? (1–10)", value: action.rating, type: "select", more: true,
+          options: [["", "Not rated"], ...Array.from({ length: 10 }, (_, i) => [String(i + 1), String(i + 1)])] });
+      }
     });
     editBox(host, "My 4–4–1", fields, (v) => {
       const actions = {};
-      PILLARS.forEach(([key]) => { actions[key] = { a: v[key + "A"] || "", b: v[key + "B"] || "" }; });
+      PILLARS.forEach(([key]) => {
+        actions[key] = { a: v[key + "A"], b: v[key + "B"], vision: v[key + "V"], cue: v[key + "C"], rating: v[key + "R"] || "" };
+      });
       if (!v.word) return "Please type your guiding word.";
       if (!Object.values(actions).some((x) => x.a || x.b)) return "Please fill in at least one action.";
       save("plan", { word: v.word, actions });
     });
   }
 
+  // choice: "A", "B" or "S" (skip). Tapping the same one again clears it
   function tick(key, choice) {
     const date = today();
     const done = { ...((days[date] || {}).done) };
     if (done[key] === choice) delete done[key];
     else done[key] = choice;
     save(date, { date, done });
+  }
+
+  const won = (choice) => choice === "A" || choice === "B";
+  const has = (key) => !!(plan.actions[key] && (plan.actions[key].a || plan.actions[key].b));
+
+  // Was the last mark before today a skip? Then invite a fresh start
+  function skippedLast(key) {
+    const earlier = Object.keys(days).filter((date) => date < today() && (days[date].done || {})[key]).sort();
+    return earlier.length > 0 && days[earlier[earlier.length - 1]].done[key] === "S";
+  }
+
+  // Every Plan A or B is one vote for who you are becoming. The jar never empties by itself
+  function jar() {
+    const votes = Object.values(days).reduce((sum, d) => sum + Object.values(d.done || {}).filter(won).length, 0);
+    const full = Math.floor(votes / JAR);
+    const inside = votes && votes % JAR === 0 ? JAR : votes % JAR;
+    const node = el("div", "", "jarBox");
+    const glass = el("div", "", "jar");
+    glass.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < inside; i++) glass.append(el("span", kids ? "⭐" : "", kids ? "" : "bead"));
+    node.append(glass, el("p", tr(kids ? "⭐ Stars in my jar: {n}" : "🫙 Identity votes: {n}", { n: votes })));
+    if (full) node.append(el("small", tr("🏆 Jars filled: {n}", { n: full })));
+    return node;
+  }
+
+  function read() {
+    voice.cancel();
+    const words = ["My word is " + plan.word + "."];
+    const done = (days[today()] || {}).done || {};
+    PILLARS.forEach((p) => {
+      if (!has(p[0])) return;
+      const action = plan.actions[p[0]];
+      words.push((kids ? p[3] : p[2]) + ". " + (action.a || action.b) + ".");
+      if (action.a && action.b) words.push("Or a tiny one: " + action.b + ".");
+      if (won(done[p[0]])) words.push("You did it!");
+    });
+    const speech = new SpeechSynthesisUtterance(words.join(" "));
+    speech.lang = "en-GB";
+    speech.rate = 0.85;
+    voice.speak(speech);
   }
 
   function render() {
@@ -72,30 +125,39 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
     }
     const done = (days[today()] || {}).done || {};
     box.append(el("p", "✨ " + plan.word, "word handwriting"));
+    // Read aloud uses the phone's English voice
+    if (kids && !reading && lang === "en" && voice) box.append(button(tr("🔊 Read to me"), read, "plain"));
     PILLARS.forEach((p) => {
-      const action = plan.actions[p[0]] || {};
-      if (!action.a && !action.b) return;
-      const row = el("div", "", "pillar" + (done[p[0]] ? " won" : ""));
+      if (!has(p[0])) return;
+      const action = plan.actions[p[0]];
+      const mark = done[p[0]];
+      const row = el("div", "", "pillar" + (won(mark) ? " won" : ""));
       row.append(el("strong", label(p)));
+      if (action.vision) row.append(el("p", "“" + action.vision + "”", "vision handwriting"));
+      if (action.cue) row.append(el("p", "⏰ " + action.cue, "tiny"));
+      if (!reading && !mark && skippedLast(p[0])) row.append(el("p", tr("🌱 Fresh start: try the tiny one?"), "fresh"));
       if (action.a) row.append(el("p", (kids ? "⭐ " : "A: ") + action.a));
       if (action.b) row.append(el("p", (kids ? "🌱 " : "B: ") + action.b, "tiny"));
+      if (action.rating && mode === "adult") row.append(el("small", tr("My rating: {n}/10", { n: action.rating })));
       if (reading) {
-        row.append(el("small", done[p[0]] ? tr("✅ Done today (Plan {x})", { x: done[p[0]] }) : ""));
+        const said = won(mark) ? tr("✅ Done today (Plan {x})", { x: mark }) : mark ? tr("Skipped today") : "";
+        row.append(el("small", said));
       } else {
         const choices = el("div", "", "actions");
-        [["A", action.a, "⭐ I did it!", "Plan A ✓"], ["B", action.b, "🌱 Tiny one!", "Plan B ✓"]].forEach(([choice, text, child, grown]) => {
-          if (!text) return;
-          const b = button(tr(kids ? child : grown), () => tick(p[0], choice), done[p[0]] === choice ? "picked" : "plain");
-          b.setAttribute("aria-pressed", done[p[0]] === choice);
-          choices.append(b);
-        });
+        [["A", action.a, "⭐ I did it!", "Plan A ✓"], ["B", action.b, "🌱 Tiny one!", "Plan B ✓"], ["S", true, "😴 Not today", "Skip"]]
+          .forEach(([choice, show, child, grown]) => {
+            if (!show) return;
+            const b = button(tr(kids ? child : grown), () => tick(p[0], choice),
+              (mark === choice ? "picked" : "plain") + (choice === "S" ? " skip" : ""));
+            b.setAttribute("aria-pressed", mark === choice);
+            choices.append(b);
+          });
         row.append(choices);
       }
       box.append(row);
     });
 
-    const feathers = Object.values(days).filter((d) => Object.keys(d.done || {}).length).length;
-    if (feathers) box.append(el("p", tr("🪶 4–4–1 feathers: {n}", { n: feathers }), "wing"));
+    box.append(jar());
     const cheer = cheerFor(done);
     if (cheer) box.append(cheer);
     if (!reading) box.append(button(tr("Change my 4–4–1"), editPlan, "link"));
@@ -109,9 +171,9 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
 
   // Built-in cheer in three parts: guiding word, wins, one gentle next step
   function cheerFor(done) {
-    const wins = PILLARS.filter((p) => done[p[0]]);
+    const wins = PILLARS.filter((p) => won(done[p[0]]));
     if (!wins.length || reading) return null;
-    const rest = PILLARS.filter((p) => !done[p[0]] && plan.actions[p[0]] && (plan.actions[p[0]].a || plan.actions[p[0]].b));
+    const rest = PILLARS.filter((p) => !done[p[0]] && has(p[0]));
     const node = el("div", "", "note cheer");
     node.setAttribute("role", "status");
     node.append(
@@ -134,5 +196,5 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
     render();
   }, fail);
   render();
-  return { stop };
+  return { stop: () => { stop(); if (voice) voice.cancel(); } };
 }

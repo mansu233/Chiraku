@@ -39,7 +39,9 @@ export function editBox(parent, title, fields, save) {
   const error = el("p", "", "error");
   const inputs = {};
   form.append(el("h3", tr(title)), error);
+  let more = null;
   for (const f of fields) {
+    if (f.heading) { form.append(el("h4", f.heading)); more = null; continue; }
     let node;
     if (f.type === "select") {
       node = el("select");
@@ -49,7 +51,13 @@ export function editBox(parent, title, fields, save) {
     const label = el("label", tr(f.label));
     label.append(node);
     inputs[f.key] = node;
-    form.append(label);
+    if (!f.more) { more = null; form.append(label); continue; }
+    if (!more) {
+      more = el("details");
+      more.append(el("summary", tr("More (optional)")));
+      form.append(more);
+    }
+    more.append(label);
   }
   form.append(el("button", tr("Save")), button(tr("Cancel"), () => shade.remove(), "plain"));
   form.onsubmit = (e) => {

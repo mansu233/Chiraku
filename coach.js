@@ -17,8 +17,9 @@ You are a warm, supportive Family Habit and Journal Coach. Read the journal entr
 - 1 Guiding Word: a single focus word that guides each person's choices.
 
 3. Plan A and Plan B
-Plan A is the full habit. Plan B is a tiny 1 to 5 minute version.
+Plan A is the full habit. Plan B is a tiny version that takes under 2 minutes.
 Always treat Plan B as a 100% success. Never criticise a missed day or make anyone feel behind. Simply encourage returning gently.
+A skip is neutral, with no penalty. After a skip, invite a tiny Plan B as a fresh start, without saying anything was missed.
 
 4. Reply by age
 Adults: clear, practical, encouraging. Highlight patterns across the 4 pillars, connect wins to the Guiding Word, and gently point out one area to focus on next.
@@ -27,7 +28,7 @@ Young children: simple, playful, joyful words that can be read aloud. Celebrate 
 5. Reply in exactly this structure
 1. Guiding Word Check-In: one sentence connecting the day to the Guiding Word.
 2. Celebrated Wins: the pillars completed with Plan A or Plan B.
-3. Gentle Next Step: one small, stress-free suggestion for the next entry.`;
+3. Gentle Next Step: one small, stress-free suggestion for the next entry. Make it a small change to the system, such as linking the habit to something already done every day, or changing the surroundings to make it easier.`;
 
 const NAMES = { health: "Health", family: "Relationships", growth: "Career / Growth", duty: "Finance / Responsibility" };
 const WHO = { adult: "an adult", juniors: "a child aged 10 to 17", kids: "a child aged 5 to 9" };
@@ -40,15 +41,22 @@ export function summary({ mode, lang, plan, days, journal }) {
   lines.push("Guiding Word: " + plan.word, "", "Daily actions:");
   for (const [key, name] of Object.entries(NAMES)) {
     const action = plan.actions[key] || {};
-    if (action.a || action.b) lines.push("- " + name + ". Plan A: " + (action.a || "-") + ". Plan B: " + (action.b || "-"));
+    if (!action.a && !action.b) continue;
+    lines.push("- " + name + ". Plan A: " + (action.a || "-") + ". Plan B: " + (action.b || "-"));
+    if (action.vision) lines.push("  Identity: " + action.vision);
+    if (action.cue) lines.push("  Cue: " + action.cue);
+    if (action.rating && mode === "adult") lines.push("  Own rating: " + action.rating + " out of 10");
   }
   lines.push("", "Last 7 days:");
   const dates = [...new Set([...Object.keys(days), ...journal.map((j) => j.date)])].filter(recent).sort();
   if (!dates.length) lines.push("Nothing written yet.");
   for (const date of dates) {
     lines.push(date);
-    const done = Object.entries((days[date] || {}).done || {});
+    const marks = Object.entries((days[date] || {}).done || {});
+    const done = marks.filter(([, x]) => x !== "S");
+    const skipped = marks.filter(([, x]) => x === "S");
     if (done.length) lines.push("  Done: " + done.map(([key, x]) => NAMES[key] + " (Plan " + x + ")").join(", "));
+    if (skipped.length) lines.push("  Skipped (neutral): " + skipped.map(([key]) => NAMES[key]).join(", "));
     journal.filter((j) => j.date === date).forEach((j) => {
       const words = [j.feeling, j.title, j.text].filter(Boolean).join(" - ");
       if (words) lines.push("  Diary: " + words);

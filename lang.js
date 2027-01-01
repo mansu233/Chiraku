@@ -1,5 +1,5 @@
 // Languages and version number. English text is the key; Malayalam is the translation.
-export const VERSION = "1.6.0";
+export const VERSION = "1.7.0";
 
 const ML = {
   // Start and sign in
@@ -199,14 +199,28 @@ const ML = {
 
   // Version
   "What's new": "പുതിയത് എന്താണ്",
-  "A new 4–4–1 card with Plan A and B, cheers and an AI coach copy button. Children can join from age 5.": "പ്ലാൻ A, B, അഭിനന്ദനങ്ങൾ, AI കോച്ചിനായി കോപ്പി ബട്ടൺ എന്നിവയുള്ള പുതിയ 4–4–1 കാർഡ്. 5 വയസ്സ് മുതൽ കുട്ടികൾക്ക് ചേരാം.",
+  "A star jar, Skip without penalty, identity lines, habit cues and Read to me for children.": "സ്റ്റാർ ഭരണി, പിഴയില്ലാത്ത Skip, ഞാൻ ആരാണ് വരികൾ, ശീല സൂചനകൾ, കുട്ടികൾക്ക് വായിച്ചുകേൾക്കൽ.",
 
   // 4-4-1
+  "More (optional)": "കൂടുതൽ (വേണമെങ്കിൽ)",
+  "Full action (Plan A)": "മുഴുവൻ പ്രവൃത്തി (പ്ലാൻ A)",
+  "Tiny action, under 2 minutes (Plan B)": "ചെറിയ പ്രവൃത്തി, 2 മിനിറ്റിൽ താഴെ (പ്ലാൻ B)",
+  "Who I am (like: I am an active person)": "ഞാൻ ആരാണ് (ഉദാ: ഞാൻ ചുറുചുറുക്കുള്ള ആളാണ്)",
+  "When I do it (like: after morning tea)": "എപ്പോൾ ചെയ്യും (ഉദാ: രാവിലത്തെ ചായ കഴിഞ്ഞ്)",
+  "How is this going now? (1–10)": "ഇത് ഇപ്പോൾ എങ്ങനെ പോകുന്നു? (1–10)",
+  "Not rated": "റേറ്റ് ചെയ്തിട്ടില്ല",
+  "My rating: {n}/10": "എന്റെ റേറ്റിംഗ്: {n}/10",
+  "⭐ Stars in my jar: {n}": "⭐ എന്റെ ഭരണിയിലെ സ്റ്റാറുകൾ: {n}",
+  "🫙 Identity votes: {n}": "🫙 ഐഡന്റിറ്റി വോട്ടുകൾ: {n}",
+  "🏆 Jars filled: {n}": "🏆 നിറഞ്ഞ ഭരണികൾ: {n}",
+  "🔊 Read to me": "🔊 വായിച്ചു കേൾപ്പിക്കൂ",
+  "🌱 Fresh start: try the tiny one?": "🌱 പുതിയ തുടക്കം: ചെറുത് ഒന്ന് നോക്കിയാലോ?",
+  "Skip": "ഒഴിവാക്കാം",
+  "😴 Not today": "😴 ഇന്നില്ല",
+  "Skipped today": "ഇന്ന് ഒഴിവാക്കി",
   "My 4–4–1": "എന്റെ 4–4–1",
   "4–4–1 needs the new Firebase rules. Please ask the admin to publish them.": "4–4–1 പ്രവർത്തിക്കാൻ പുതിയ Firebase rules വേണം. അഡ്മിനോട് publish ചെയ്യാൻ പറയൂ.",
   "My guiding word (like Kindness or Peace)": "എന്റെ വഴികാട്ടി വാക്ക് (ഉദാ: ദയ, സമാധാനം)",
-  "full action (Plan A)": "മുഴുവൻ പ്രവൃത്തി (പ്ലാൻ A)",
-  "tiny action, 1–5 minutes (Plan B)": "ചെറിയ പ്രവൃത്തി, 1–5 മിനിറ്റ് (പ്ലാൻ B)",
   "Please type your guiding word.": "വഴികാട്ടി വാക്ക് ടൈപ്പ് ചെയ്യൂ.",
   "Please fill in at least one action.": "ഒരു പ്രവൃത്തിയെങ്കിലും പൂരിപ്പിക്കൂ.",
   "Not set up yet.": "ഇനിയും തയ്യാറാക്കിയിട്ടില്ല.",
@@ -218,7 +232,6 @@ const ML = {
   "🌱 Tiny one!": "🌱 ചെറുത് ചെയ്തു!",
   "Plan A ✓": "പ്ലാൻ A ✓",
   "Plan B ✓": "പ്ലാൻ B ✓",
-  "🪶 4–4–1 feathers: {n}": "🪶 4–4–1 തൂവലുകൾ: {n}",
   "Change my 4–4–1": "എന്റെ 4–4–1 മാറ്റാം",
   "📋 Copy for AI coach": "📋 AI കോച്ചിനായി കോപ്പി",
   "🎉 Hooray! You were a “{word}” star today!": "🎉 ഹൂറേ! ഇന്ന് നീ ഒരു “{word}” സ്റ്റാർ ആയിരുന്നു!",

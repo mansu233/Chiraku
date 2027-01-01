@@ -144,3 +144,14 @@ audio { width: 100%; margin-top: 8px; }
 .habits.big .pillar strong { font-size: 20px; }
 .habits.big .actions button { min-height: 60px; font-size: 18px; }
 .habits .cheer p { margin: 4px 0; }
+.shade h4 { margin: 16px 0 0; }
+.shade summary { padding: 10px 2px; color: var(--blue); font-weight: 600; cursor: pointer; }
+.pillar .vision { margin: 2px 0; }
+.pillar .fresh { background: #eef9e6; border-radius: 10px; padding: 6px 10px; font-size: 14px; }
+.pillar .actions button { flex: 1 1 80px; padding-inline: 6px; }
+.pillar .actions button.picked.skip { background: #7d8fa0; }
+.jarBox { text-align: center; margin-top: 12px; }
+.jar { position: relative; width: 150px; min-height: 130px; margin: 14px auto 6px; padding: 10px 8px; display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center; gap: 2px; border: 3px solid #9bc4e4; border-radius: 16px 16px 34px 34px; background: #f3f9ff; }
+.jar::before { content: ""; position: absolute; top: -11px; left: 28px; right: 28px; height: 9px; border-radius: 4px; background: #9bc4e4; }
+.jar span { width: 20px; height: 18px; font-size: 14px; line-height: 18px; }
+.jar .bead { width: 18px; height: 18px; margin: 0 1px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe58a, #f2a900); }
