@@ -4,7 +4,6 @@ import { el, button, today } from "./ui.js";
 import { PILLARS } from "./habits.js";
 import { ikigaiMarks } from "./ikigai.js";
 import { optionsOf, beatText, notesCard, parentCards, optionsCard } from "./encourage.js";
-import { examsCard } from "./exams.js";
 import { isBirthday } from "./birthday.js";
 import { mainMax } from "./steps.js";
 
@@ -215,8 +214,6 @@ export function progressPage(data, ctx) {
   });
   if (on("habits")) nodes.push(areas);
   nodes.push(jar(data.days, kids));
-
-  if (options.exams) nodes.push(examsCard(ctx.exams, reading || mode === "adult", actions));
 
   const past = [];
   for (let i = 1; i <= 8; i++) {

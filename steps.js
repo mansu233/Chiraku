@@ -9,9 +9,11 @@ export const STEPS = [
   ["calm", "🌿", "Calm minute", 5],
   ["diary", "📖", "Diary", 5],
   ["ikigai", "🌸", "Ikigai", 5],
-  ["tasks", "✅", "Tasks (bonus)", 0]
+  ["tasks", "✅", "Tasks (bonus)", 0],
+  ["exams", "📝", "Exam results", 0] // starts off, gives no marks
 ];
-export const ALL = STEPS.map((s) => s[0]);
+export const ALL = STEPS.map((s) => s[0]).filter((key) => key !== "exams"); // the steps everyone starts with
+export const withExams = (steps, on) => (on ? [...steps, "exams"] : steps);
 
 // The steps found in every list given. An empty or missing list means all of them
 export const stepsShown = (...lists) => {
@@ -42,7 +44,7 @@ export function chooseSteps(host, title, allowed, current, save) {
     e.preventDefault();
     const chosen = ticks.filter((t) => t.checked).map((t) => t.value);
     // At least one step that gives main marks, so the bird can grow
-    if (!chosen.some((key) => key !== "tasks")) { error.textContent = tr("Keep at least one step besides tasks."); return; }
+    if (!chosen.some((key) => key !== "tasks" && key !== "exams")) { error.textContent = tr("Keep at least one step that gives marks."); return; }
     shade.remove();
     save(chosen);
   };

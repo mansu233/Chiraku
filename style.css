@@ -299,3 +299,14 @@ button.back { width: auto; margin: 4px 0 8px; }
 .picker button.swatch { aspect-ratio: 1; width: 100%; min-height: 0; padding: 0; margin: 0; border-radius: 50%; border: 2px solid var(--line); box-shadow: none; }
 .picker button.swatch.picked { outline: 3px solid var(--ink); outline-offset: 1px; }
 .picker .swatches[hidden] { display: none; }
+
+/* Celebrations */
+.cheerShade { display: flex; align-items: center; justify-content: center; }
+.cheerShade .cheerBox { width: 100%; max-width: 340px; position: relative; z-index: 1; animation: pop .35s ease-out; }
+.cheerBox h3::before { display: none; }
+.cheerMarks { font-size: 34px; font-weight: 800; color: var(--blue); margin: 4px 0; }
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.confetti span { position: absolute; top: -40px; font-size: 26px; opacity: 0; animation: fall 2s ease-in forwards; }
+@keyframes fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(100vh) rotate(260deg); } }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .cheerShade .cheerBox { animation: none; } }

@@ -13,7 +13,7 @@ export const OPTIONS = [
   ["promise", "Family promise", true],
   ["cert", "Bird certificate", true],
   ["friday", "Friday family time", true],
-  ["exams", "Exam results", false],
+  ["cheer", "Celebrations 🎉", true],
   ["words", "Diary word helper", (mode) => !!mode && mode !== "adult"],
   ["big", "Large pictures and buttons", (mode) => mode === "kids"]
 ];

@@ -37,7 +37,9 @@ export function todayList(data, { plan }) {
     key: "tasks", picture: "✅", name: "Tasks (bonus)", left: 0, done: done > 0 && !open,
     status: done || open ? tr("{n} done, {m} left", { n: done, m: open }) : tr("No tasks yet")
   });
-  return data.steps ? rows.filter((r) => data.steps.includes(r.key)) : rows;
+  const saved = (data.exams || []).length;
+  rows.push({ key: "exams", picture: "📝", name: "Exam results", left: 0, status: saved ? tr("{n} saved", { n: saved }) : tr("Nothing yet") });
+  return rows.filter((r) => (data.steps ? data.steps.includes(r.key) : r.key !== "exams"));
 }
 
 const stillOpen = (rows) => rows.filter((r) => r.left > 0);
@@ -51,7 +53,7 @@ export function checklist(data, ctx, go) {
   if (!open.length) card.append(el("p", tr("🎉 All done today!"), "note"));
   else if (new Date().getHours() >= EVENING) card.append(el("p", tr(open.length === 1 ? "🌙 1 small step left today" : "🌙 {n} small steps left today", { n: open.length }), "note evening"));
   rows.forEach((row) => {
-    const done = row.key === "tasks" ? row.done : !row.left;
+    const done = row.key === "exams" ? false : row.key === "tasks" ? row.done : !row.left; // results are not a task to finish
     const item = button("", () => go(row.key), "step" + (done ? " done" : ""));
     item.dataset.key = row.key;
     const text = el("span", "", "stepText");

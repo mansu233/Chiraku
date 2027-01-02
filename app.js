@@ -8,7 +8,7 @@ import { tr } from "./lang.js";
 import { openSpace, closeSpace, KINDS } from "./space.js";
 import { ask, newPin, savedPin, matches } from "./pin.js";
 import { bird, grade, weekTotal, shift, BIRDS } from "./progress.js";
-import { ALL, stepsShown, chooseSteps } from "./steps.js";
+import { ALL, stepsShown, withExams, chooseSteps } from "./steps.js";
 import { el, button, today } from "./ui.js";
 import { isBirthday, birthdayFields, readBirthday, editBirthday, balloons } from "./birthday.js";
 import { optionsOf } from "./encourage.js";
@@ -271,7 +271,7 @@ function showProfile(profile, changed) {
   say("");
   myName = profile.name;
   const before = mySteps.join();
-  mySteps = profile.role === "admin" ? ALL : stepsShown(profile.steps);
+  mySteps = withExams(profile.role === "admin" ? ALL : stepsShown(profile.steps), (profile.steps || []).includes("exams"));
   if (before !== mySteps.join()) changed = true;
   myBirthday = profile.birthday || null;
   approved = profile.status === "approved";
@@ -389,8 +389,9 @@ function showChildren() {
       const childCard = card(child.name + " (" + tr(child.view === "kids" ? "Kids" : "Juniors") + ")", [
         [tr("Open for {name}", { name: child.name }), () => openForChild(id, child)],
         [tr("Read entries"), () => go({ id, child, reading: true })],
-        [tr("👁️ Steps"), () => chooseSteps($("familyTab"), child.name, mySteps, stepsShown(mySteps, family.steps),
-          (steps) => saveFamily(id, family, { steps })), "plain"],
+        [tr("👁️ Steps"), () => chooseSteps($("familyTab"), child.name, withExams(stepsShown(mySteps), true),
+          withExams(stepsShown(mySteps, family.steps), (family.steps || []).includes("exams") || (family.options || {}).exams === true),
+          (steps) => saveFamily(id, family, { steps, options: { ...family.options, exams: false } })), "plain"],
         [tr("🎂 Birthday"), () => editBirthday($("familyTab"), family.birthday, (birthday) => saveFamily(id, family, { birthday })), "plain"],
         [tr("Remove"), () => removeChild(id, child.name), "plain"]
       ]);
@@ -426,19 +427,32 @@ function showChildren() {
   }, fail);
 }
 
+const stepsFail = (error) => alert(error.code === "permission-denied"
+  ? tr("Please publish the new Firebase rules first.") : tr("Error: ") + (error.code || error.message));
+
 function showMembers() {
   const approvedOnes = query(collection(db, "users"), where("status", "==", "approved"));
   stops.members = onSnapshot(approvedOnes, (list) => {
     const others = list.docs.filter((item) => item.data().role !== "admin");
     $("memberList").replaceChildren();
-    if (!others.length) $("memberList").textContent = tr("No members yet.");
+    if (!others.length) $("memberList").append(el("p", tr("No members yet."), "empty"));
+    // The admin can turn on exam results for their own page too
+    const mine = list.docs.find((item) => item.id === me.uid);
+    if (mine) {
+      const row = el("label", "", "card option");
+      const tick = el("input");
+      tick.type = "checkbox";
+      tick.checked = (mine.data().steps || []).includes("exams");
+      tick.onchange = () => updateDoc(mine.ref, { steps: withExams(ALL, tick.checked) }).catch(stepsFail);
+      row.append(tick, el("span", tr("📝 Exam results for me")));
+      $("memberList").prepend(row);
+    }
     others.forEach((item) => {
       const member = item.data();
-      const shown = stepsShown(member.steps);
-      $("memberList").append(card(member.name + " · " + tr("{n} of {m} steps", { n: shown.length, m: ALL.length }), [
-        [tr("👁️ Steps"), () => chooseSteps($("familyTab"), member.name, ALL, shown, (steps) =>
-          updateDoc(item.ref, { steps }).catch((error) => alert(tr(error.code === "permission-denied"
-            ? "Please publish the new Firebase rules first." : "Error: ") + (error.code === "permission-denied" ? "" : error.code || error.message)))), "plain"]
+      const shown = withExams(stepsShown(member.steps), (member.steps || []).includes("exams"));
+      $("memberList").append(card(member.name + " · " + tr("{n} of {m} steps", { n: shown.length, m: ALL.length + 1 }), [
+        [tr("👁️ Steps"), () => chooseSteps($("familyTab"), member.name, withExams(ALL, true), shown, (steps) =>
+          updateDoc(item.ref, { steps }).catch(stepsFail)), "plain"]
       ]));
     });
   }, fail);

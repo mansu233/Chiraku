@@ -1,7 +1,16 @@
 // Languages and version number. English text is the key; Malayalam is the translation.
-export const VERSION = "2.2.0";
+export const VERSION = "2.3.0";
 
 const ML = {
+  // 2.3
+  "Exam results as a step, and celebrations when you finish your steps.": "പരീക്ഷാ ഫലം ഒരു ചുവടായി, ചുവടുകൾ തീർക്കുമ്പോൾ ആഘോഷം.",
+  "Keep at least one step that gives marks.": "മാർക്ക് ലഭിക്കുന്ന ഒരു ചുവടെങ്കിലും വേണം.",
+  "{n} saved": "{n} സേവ് ചെയ്തു",
+  "Nothing yet": "ഇതുവരെ ഒന്നുമില്ല",
+  "Celebrations 🎉": "ആഘോഷങ്ങൾ 🎉",
+  "🎊 All steps done today!": "🎊 ഇന്നത്തെ എല്ലാ ചുവടുകളും തീർന്നു!",
+  "{list} done!": "{list} കഴിഞ്ഞു!",
+  "📝 Exam results for me": "📝 എനിക്കും പരീക്ഷാ ഫലം",
   // 2.2
   "🌙 1 small step left today": "🌙 ഇന്ന് ഒരു ചെറിയ ചുവട് ബാക്കി",
   "Today's steps open their own windows, choose who sees which steps, goal pictures with a road and countdown, and birthday at registration.": "ഇന്നത്തെ ഓരോ ചുവടും സ്വന്തം ജനാലയിൽ, ആർക്ക് ഏത് ചുവട് എന്ന് തിരഞ്ഞെടുക്കാം, ലക്ഷ്യ ചിത്രങ്ങൾ, രജിസ്ട്രേഷനിൽ ജന്മദിനം.",
