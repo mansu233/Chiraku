@@ -16,9 +16,7 @@ export const PILLARS = [
   ["duty", "🧺", "Money and duties", "Helping at home"]
 ];
 
-const JAR = 30; // votes that fill one jar
-
-export function createHabits({ path, mode, reading, host, page, journal }) {
+export function createHabits({ path, mode, reading, host, page, journal, onChange }) {
   const kids = mode === "kids";
   const ref = (id) => doc(db, ...path, "habits", id);
   const label = (p) => p[1] + " " + tr(kids ? p[3] : p[2]);
@@ -28,7 +26,8 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
   let days = {};
   let ready = false;
   const voice = window.speechSynthesis;
-  const ikigai = el("div", "", "card ikigai");
+  let openKey = ""; // which of the four tiles is open
+  const ikigai = el("details", "", "card ikigai");
   if (!reading) page.append(ikigai); // a child's own card, not needed when a parent reads
   page.append(box);
 
@@ -85,20 +84,6 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
     return earlier.length > 0 && days[earlier[earlier.length - 1]].done[key] === "S";
   }
 
-  // Every Plan A or B is one vote for who you are becoming. The jar never empties by itself
-  function jar() {
-    const votes = Object.values(days).reduce((sum, d) => sum + Object.values(d.done || {}).filter(won).length + (d.ikigai ? 1 : 0), 0);
-    const full = Math.floor(votes / JAR);
-    const inside = votes && votes % JAR === 0 ? JAR : votes % JAR;
-    const node = el("div", "", "jarBox");
-    const glass = el("div", "", "jar");
-    glass.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < inside; i++) glass.append(el("span", kids ? "⭐" : "", kids ? "" : "bead"));
-    node.append(glass, el("p", tr(kids ? "⭐ Stars in my jar: {n}" : "🫙 Identity votes: {n}", { n: votes })));
-    if (full) node.append(el("small", tr("🏆 Jars filled: {n}", { n: full })));
-    return node;
-  }
-
   function speak(text) {
     voice.cancel();
     const speech = new SpeechSynthesisUtterance(text);
@@ -126,11 +111,13 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
     const number = ruleNumber(date);
     const done = !!(days[date] || {}).ikigai;
     const canRead = kids && lang === "en" && voice;
-    ikigai.replaceChildren(...ruleCard({
+    const summary = el("summary");
+    summary.append(el("small", tr("🌸 Today's Ikigai rule")), el("strong", words(number)[0] + (done ? " ✓" : "")));
+    ikigai.replaceChildren(summary, ...ruleCard({
       number, done,
       onTry: () => { if (ready) save(date, { ...days[date], date, done: (days[date] || {}).done || {}, ikigai: !done }); },
       onRead: canRead ? () => speak(words(number).join(" ")) : null
-    }), button(tr("📖 All 10 rules"), () => allRules(host), "link"));
+    }).slice(2), button(tr("📖 All 10 rules"), () => allRules(host), "link"));
   }
 
   function render() {
@@ -142,22 +129,31 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
       if (reading) return box.append(el("p", tr("Not set up yet.")));
       box.append(el("p", tr(kids ? "Ask a grown-up to help you set it up. 😊" : "One guiding word and four small daily actions. No deadlines.")),
         button(tr("Set up my 4–4–1"), editPlan));
-      if (Object.values(days).some((d) => d.ikigai)) box.append(jar());
       return;
     }
     const done = (days[today()] || {}).done || {};
     box.append(el("p", "✨ " + plan.word, "word handwriting"));
     // Read aloud uses the phone's English voice
     if (kids && !reading && lang === "en" && voice) box.append(button(tr("🔊 Read to me"), read, "plain"));
+    const tiles = el("div", "", "tiles");
+    let detail = null;
     PILLARS.forEach((p) => {
       if (!has(p[0])) return;
       const action = plan.actions[p[0]];
       const mark = done[p[0]];
-      const row = el("div", "", "pillar" + (won(mark) ? " won" : ""));
+      const fresh = !reading && !mark && skippedLast(p[0]);
+      const tile = button("", () => { openKey = openKey === p[0] ? "" : p[0]; render(); },
+        "tile " + p[0] + (won(mark) ? " won" : "") + (openKey === p[0] ? " open" : ""));
+      tile.setAttribute("aria-expanded", openKey === p[0]);
+      tile.append(el("span", p[1], "tilePicture"), el("strong", tr(kids ? p[3] : p[2])),
+        el("small", won(mark) ? "✓ " + (kids ? "⭐" : mark) : mark ? (kids ? "😴" : tr("Skip")) : fresh ? "🌱" : "·"));
+      tiles.append(tile);
+      if (openKey !== p[0]) return;
+      const row = el("div", "", "pillar " + p[0] + (won(mark) ? " won" : ""));
       row.append(el("strong", label(p)));
       if (action.vision) row.append(el("p", "“" + action.vision + "”", "vision handwriting"));
       if (action.cue) row.append(el("p", "⏰ " + action.cue, "tiny"));
-      if (!reading && !mark && skippedLast(p[0])) row.append(el("p", tr("🌱 Fresh start: try the tiny one?"), "fresh"));
+      if (fresh) row.append(el("p", tr("🌱 Fresh start: try the tiny one?"), "fresh"));
       if (action.a) row.append(el("p", (kids ? "⭐ " : "A: ") + action.a));
       if (action.b) row.append(el("p", (kids ? "🌱 " : "B: ") + action.b, "tiny"));
       if (action.rating && mode === "adult") row.append(el("small", tr("My rating: {n}/10", { n: action.rating })));
@@ -176,10 +172,12 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
           });
         row.append(choices);
       }
-      box.append(row);
+      detail = row;
     });
+    box.append(tiles);
+    if (detail) box.append(detail);
+    else if (!Object.keys(done).length) box.append(el("p", tr("Tap a tile to open it."), "hint"));
 
-    box.append(jar());
     const cheer = cheerFor(done);
     if (cheer) box.append(cheer);
     if (!reading) box.append(button(tr("Change my 4–4–1"), editPlan, "link"));
@@ -216,6 +214,7 @@ export function createHabits({ path, mode, reading, host, page, journal }) {
     ready = true;
     problem.textContent = "";
     render();
+    if (onChange) onChange(days);
   }, fail);
   render();
   return { stop: () => { stop(); if (voice) voice.cancel(); } };

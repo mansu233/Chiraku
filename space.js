@@ -5,6 +5,9 @@ import { openCalm, closeCalm } from "./calm.js";
 import { el, button, input, today, tidy, editBox } from "./ui.js";
 import { createDiary } from "./diary.js";
 import { createHabits } from "./habits.js";
+import { miniProgress, progressPage } from "./progress.js";
+import { THEMES, THEME_NAMES, currentTheme, setTheme, usePerson } from "./theme.js";
+import { lang } from "./lang.js";
 import { collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -16,6 +19,7 @@ export function closeSpace() {
   stops.forEach((stop) => stop());
   stops = [];
   closeCalm();
+  usePerson("");
   box.replaceChildren();
 }
 
@@ -37,6 +41,7 @@ function askTwoMinutes(parent, park, doNow) {
 // mode: "adult", "juniors" or "kids". reading: a parent looking at a child's space
 export function openSpace(path, mode, reading, name) {
   closeSpace();
+  usePerson(path[path.length - 1]);
   const data = { goals: [], tasks: [], journal: [], parked: [] };
   const col = (kind) => collection(db, ...path, kind);
   const message = el("p", "", "error");
@@ -46,7 +51,7 @@ export function openSpace(path, mode, reading, name) {
   const remove = (kind, id) => deleteDoc(doc(db, ...path, kind, id)).catch(fail);
   const askRemove = (kind, id) => confirm(tr("Delete this?")) && remove(kind, id);
   
-  const pages = { home: el("section"), journal: el("section"), goals: el("section"), history: el("section"), memories: el("section") };
+  const pages = { progress: el("section", "", "progress"), home: el("section"), journal: el("section"), goals: el("section"), history: el("section"), memories: el("section") };
   const lists = {};
   const list = (page, name, title) => {
     if (title) pages[page].append(el("h2", tr(title)));
@@ -68,9 +73,23 @@ export function openSpace(path, mode, reading, name) {
       add("tasks", { text: taskText.value.trim(), goalId: goalPick.value, date: today(), done: false });
       taskForm.reset();
     };
-    pages.home.append(button(tr("🌿 Calm minute"), () => openCalm(mode === "kids"), "plain"));
+    pages.home.append(el("p", new Date().toLocaleDateString(lang === "ml" ? "ml-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" }), "dateLine"));
   }
-  const habits = createHabits({ path, mode, reading, host: box, page: pages.home, journal: () => data.journal });
+  // Marks and diagrams: a small card on Home, and the My Progress page
+  let days = {};
+  const mini = el("div");
+  const progress = el("div");
+  if (!reading) {
+    pages.home.append(mini, button(tr("🌿 Calm minute"), () => openCalm(mode === "kids"), "plain"));
+    pages.progress.append(button(tr("← Back to Home"), () => open("home"), "plain"));
+  }
+  pages.progress.append(progress);
+  function drawProgress() {
+    const all = { days, tasks: data.tasks, journal: data.journal };
+    progress.replaceChildren(...progressPage(all, mode === "kids"));
+    if (!reading) mini.replaceChildren(miniProgress(all, () => { open("progress"); scrollTo(0, 0); }));
+  }
+  const habits = createHabits({ path, mode, reading, host: box, page: pages.home, journal: () => data.journal, onChange: (next) => { days = next; drawProgress(); } });
   if (!reading) pages.home.append(el("h2", tr("Today")), taskForm);
   list("home", "tasks", reading ? "Tasks" : "");
   if (!reading) {
@@ -86,15 +105,27 @@ export function openSpace(path, mode, reading, name) {
       if (mode === "kids") return park();
       askTwoMinutes(box, park, () => parkForm.reset());
     };
-    pages.home.append(el("h2", tr("Park it")), parkForm);
+    const parkBox = el("details", "", "card fold");
+    parkBox.append(el("summary", tr("🅿️ Park it")), parkForm);
+    pages.home.append(parkBox);
   }
   list("home", "parked", reading ? "Parked" : "");
+  if (!reading) pages.home.querySelector(".fold").append(lists.parked);
 
   // History of finished and deleted tasks
   const open = (name) => Object.entries(pages).forEach(([key, page]) => { page.hidden = !reading && key !== name; });
   if (!reading) {
     pages.home.append(button(tr("🕘 Task history"), () => { open("history"); scrollTo(0, 0); }, "plain"));
     pages.history.append(button(tr("← Back to Home"), () => open("home"), "plain"));
+    // One look for every page
+    const looks = el("div", "", "looks");
+    const paint = () => [...looks.children].forEach((b, i) => {
+      b.classList.toggle("picked", THEMES[i] === currentTheme());
+      b.setAttribute("aria-pressed", THEMES[i] === currentTheme());
+    });
+    THEMES.forEach((name) => looks.append(button(tr(THEME_NAMES[name]), () => { setTheme(name); paint(); }, "chip")));
+    paint();
+    pages.home.append(looks);
   }
   list("history", "finished", "Finished tasks");
   list("history", "deleted", "Deleted tasks");
@@ -193,6 +224,7 @@ export function openSpace(path, mode, reading, name) {
     });
 
     diary.render(data.journal);
+    drawProgress();
 
     const goals = [...data.goals].sort(newest);
     fill("goals", goals, "No goals yet.", (card, g) => {

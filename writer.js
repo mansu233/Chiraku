@@ -1,12 +1,12 @@
 // The full screen writing page
 import { tr } from "./lang.js";
-import { el, button, input, today } from "./ui.js";
+import { el, button, input, today, icon } from "./ui.js";
+import { THEMES, THEME_NAMES, currentTheme, setTheme } from "./theme.js";
 import { drawingPad } from "./draw.js";
 import { shrinkPhoto, recordVoice, isPhoto, isVoice, VOICE_SECONDS } from "./media.js";
 
 export const FACES = ["😄", "🙂", "😐", "😟", "😢"];
 export const TAGS = ["Family", "School", "Friends", "Travel", "Personal"];
-export const THEMES = ["night", "morning", "paper"];
 const STICKERS = ["🏫", "⚽", "👨‍👩‍👧", "🍲", "📚", "🌳", "🎨", "🕌", "🎂", "🎉", "🌟", "✈️"];
 const IDEAS = [
   "One good thing today", "One thing I tried", "One small step for tomorrow",
@@ -14,7 +14,6 @@ const IDEAS = [
   "What was hard? What did it teach me?", "What am I thankful for?"
 ];
 const BOXES = [["🌟", "One good thing"], ["✋", "One thing I tried"], ["💫", "One wish"]];
-const THEME_NAMES = { night: "🌙 Night sky", morning: "🌅 Morning sky", paper: "📄 Paper" };
 
 // Our own pictures for the bottom of the page
 const star = (x, y, s) => `<circle cx="${x}" cy="${y}" r="${s}" fill="#ffe27a"/>`;
@@ -32,12 +31,8 @@ export function openWriter({ host, mode, entry, save }) {
   const state = {
     feeling: e.feeling || "", stickers: new Set((e.stickers || "").match(/\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*/gu) || []),
     tags: new Set(e.tags || []), photo: isPhoto(e.photo) ? e.photo : "", voice: isVoice(e.voice) ? e.voice : "",
-    theme: THEMES.includes(e.theme) ? e.theme : ""
+    theme: currentTheme()
   };
-  if (!state.theme) {
-    try { state.theme = localStorage.getItem("chiraku-theme"); } catch { /* storage blocked */ }
-    if (!THEMES.includes(state.theme)) state.theme = "night";
-  }
   let dirty = false;
   let recorder = null;
   let starting = false;
@@ -216,26 +211,25 @@ export function openWriter({ host, mode, entry, save }) {
   THEMES.forEach((theme) => {
     themeRow.append(button(tr(THEME_NAMES[theme]), () => {
       state.theme = theme;
-      try { localStorage.setItem("chiraku-theme", theme); } catch { /* storage blocked */ }
+      setTheme(theme); // the whole app changes, so every page matches
       paint();
-      changed();
     }, "chip"));
   });
   panel("theme").append(themeRow);
 
   const tools = el("div", "", "tools");
-  const tool = (icon, label, action) => {
+  const tool = (name, label, action) => {
     const b = button("", action, "ghost");
-    b.append(el("span", icon), el("small", tr(label)));
+    b.append(icon(name), el("small", tr(label)));
     tools.append(b);
   };
-  tool("📷", "Photo", () => file.click());
-  tool("🎤", "Voice", () => toggle("voice"));
-  tool("🎨", "Draw", () => toggle("draw"));
-  tool("😊", "Stickers", () => toggle("stickers"));
-  tool("💡", "Idea", () => { idea.textContent = tr(ideas[next++ % ideas.length]); panels.ideas.hidden = true; toggle("ideas"); });
-  tool("#️⃣", "Tags", () => toggle("tags"));
-  tool("🌈", "Theme", () => toggle("theme"));
+  tool("camera", "Photo", () => file.click());
+  tool("mic", "Voice", () => toggle("voice"));
+  tool("draw", "Draw", () => toggle("draw"));
+  tool("smile", "Stickers", () => toggle("stickers"));
+  tool("idea", "Idea", () => { idea.textContent = tr(ideas[next++ % ideas.length]); panels.ideas.hidden = true; toggle("ideas"); });
+  tool("tag", "Tags", () => toggle("tags"));
+  tool("theme", "Theme", () => toggle("theme"));
   if (kids) panels.draw.hidden = false;
 
   const art = el("div", "", "art");

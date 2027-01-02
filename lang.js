@@ -1,5 +1,5 @@
 // Languages and version number. English text is the key; Malayalam is the translation.
-export const VERSION = "1.8.0";
+export const VERSION = "1.9.0";
 
 const ML = {
   // Start and sign in
@@ -199,7 +199,25 @@ const ML = {
 
   // Version
   "What's new": "പുതിയത് എന്താണ്",
-  "One Ikigai rule a day with a tiny step, and a page with all 10 rules.": "ദിവസവും ഒരു ഇക്കിഗായ് നിയമവും ചെറിയ ചുവടും, 10 നിയമങ്ങളും ഉള്ള ഒരു പേജും.",
+  "A new look on every page, a shorter Home, marks, a growing bird and diagrams.": "എല്ലാ പേജിലും പുതിയ രൂപം, ചെറിയ ഹോം, മാർക്ക്, വളരുന്ന കിളി, ഡയഗ്രം.",
+
+  // Progress
+  "My Progress": "എന്റെ പുരോഗതി",
+  "This week: {n} marks": "ഈ ആഴ്ച: {n} മാർക്ക്",
+  "This week": "ഈ ആഴ്ച",
+  "Chick": "കുഞ്ഞിക്കിളി",
+  "Growing bird": "വളരുന്ന കിളി",
+  "Strong bird": "കരുത്തൻ കിളി",
+  "Chiraku": "ചിറക്",
+  "🎉 Well done, little bird!": "🎉 മിടുക്ക്, കുഞ്ഞിക്കിളീ!",
+  "{n} more marks and your bird grows": "{n} മാർക്ക് കൂടി കിട്ടിയാൽ കിളി വളരും",
+  "Ikigai": "ഇക്കിഗായ്",
+  "4 areas: days this week": "4 മേഖലകൾ: ഈ ആഴ്ചയിലെ ദിവസങ്ങൾ",
+  "Past weeks": "കഴിഞ്ഞ ആഴ്ചകൾ",
+  "How marks work": "മാർക്ക് എങ്ങനെ",
+  "Plan A or Plan B: 10 each. Task done: 5 each, up to 5 a day. Ikigai step: 5. Diary: 5. A skip takes nothing away.": "പ്ലാൻ A അല്ലെങ്കിൽ B: 10 വീതം. ചെയ്ത ജോലി: 5 വീതം, ദിവസം പരമാവധി 5. ഇക്കിഗായ്: 5. ഡയറി: 5. ഒഴിവാക്കിയാൽ ഒന്നും കുറയില്ല.",
+  "A new week starts on Saturday.": "പുതിയ ആഴ്ച ശനിയാഴ്ച തുടങ്ങും.",
+  "Tap a tile to open it.": "തുറക്കാൻ ഒരു കള്ളിയിൽ തൊടൂ.",
 
   // Ikigai
   "🌸 Today's Ikigai rule": "🌸 ഇന്നത്തെ ഇക്കിഗായ് നിയമം",

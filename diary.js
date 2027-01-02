@@ -5,7 +5,7 @@ import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot }
 import { tr, lang } from "./lang.js";
 import { el, button, input, today, tidy } from "./ui.js";
 import { picture } from "./draw.js";
-import { openWriter, TAGS, THEMES } from "./writer.js";
+import { openWriter, TAGS } from "./writer.js";
 import { isPhoto, isVoice } from "./media.js";
 
 const locale = lang === "ml" ? "ml-IN" : "en-GB";
@@ -13,7 +13,6 @@ const niceDate = (date) => new Date(date + "T12:00:00").toLocaleDateString(local
 
 // Everything written on a page, shown the same way in the diary and on the family page
 function contents(card, j) {
-  if (THEMES.includes(j.theme)) card.dataset.theme = j.theme;
   if (j.title) card.append(el("h3", j.title, "handwriting"));
   const words = ((j.feeling || "") + " " + (j.text || "")).trim();
   if (words) card.append(el("p", words, "entry handwriting"));
