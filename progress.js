@@ -2,18 +2,19 @@
 import { tr, lang } from "./lang.js";
 import { el, button, today } from "./ui.js";
 import { PILLARS } from "./habits.js";
+import { ikigaiMarks } from "./ikigai.js";
 
 const DAY_MAX = 75;
 const JAR = 30;
 const won = (x) => x === "A" || x === "B";
 
-// Plan A or B 10 each, finished task 5 each (up to 5 a day), Ikigai step 5, diary 5
+// Plan A or B 10 each, finished task 5 each (up to 5 a day), each Ikigai rule ½, diary 5
 export function marks(date, { days, tasks, journal }) {
   const day = days[date] || {};
   const parts = {
     habits: Object.values(day.done || {}).filter(won).length * 10,
     tasks: Math.min(5, tasks.filter((t) => t.done && today(t.doneAt || t.createdAt) === date).length) * 5,
-    ikigai: day.ikigai ? 5 : 0,
+    ikigai: ikigaiMarks(day),
     diary: journal.some((j) => j.date === date) ? 5 : 0
   };
   return { ...parts, total: parts.habits + parts.tasks + parts.ikigai + parts.diary };
@@ -148,7 +149,7 @@ export function progressPage(data, kids) {
 
   const how = el("details", "", "card");
   how.append(el("summary", tr("How marks work")),
-    el("p", tr("Plan A or Plan B: 10 each. Task done: 5 each, up to 5 a day. Ikigai step: 5. Diary: 5. A skip takes nothing away.")),
+    el("p", tr("Plan A or Plan B: 10 each. Task done: 5 each, up to 5 a day. Ikigai: ½ for each rule ticked, 5 for all 10. Diary: 5. A skip takes nothing away.")),
     el("p", tr("A new week starts on Saturday.")));
   nodes.push(how);
   return nodes;

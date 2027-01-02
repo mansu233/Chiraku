@@ -221,3 +221,13 @@ h2:empty { display: none; }
 .writer textarea:focus, .writer input:focus { outline: 0; }
 .writer .writerTitle:focus { border-bottom-color: var(--sun); }
 @media (max-width: 360px) { .inside header { background-size: 100% 55%, auto, auto; } .inside header > div { padding-right: 26px; } }
+
+.ruleTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.ruleTop button { width: auto; margin: 0; padding: 8px 14px; min-height: 40px; font-size: 14px; background: var(--soft); color: var(--ink); }
+.rule { border: 2px solid var(--line); border-radius: 16px; padding: 4px 8px; margin: 6px 0; }
+.rule.todays { border-color: var(--sun); }
+.rule.won { background: var(--won); }
+.ruleLine { display: flex; align-items: center; gap: 8px; }
+.ruleLine .ruleName { flex: 1; min-width: 0; margin: 0; padding: 6px 2px; text-align: left; background: none; color: var(--ink); border-radius: 10px; line-height: 1.35; }
+.ruleLine .tick { flex: none; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; font-size: 22px; border: 2px solid var(--edge); background: var(--field); color: #fff; border-radius: 12px; }
+.ruleLine .tick[aria-pressed="true"] { background: #2e7d32; border-color: #2e7d32; }

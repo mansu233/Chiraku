@@ -6,7 +6,7 @@ import { collection, doc, setDoc, onSnapshot }
 import { tr, lang } from "./lang.js";
 import { el, button, today, editBox } from "./ui.js";
 import { coachBox } from "./coach.js";
-import { ruleCard, ruleNumber, words, allRules } from "./ikigai.js";
+import { ruleList, ruleNumber, words, ticked } from "./ikigai.js";
 
 // key, picture, name for grown-ups and juniors, name for young children
 export const PILLARS = [
@@ -28,6 +28,7 @@ export function createHabits({ path, mode, reading, host, page, journal, onChang
   const voice = window.speechSynthesis;
   let openKey = ""; // which of the four tiles is open
   const ikigai = el("details", "", "card ikigai");
+  const view = { open: -2, hide: false, shown: new Set() }; // -2: open today's rule
   if (!reading) page.append(ikigai); // a child's own card, not needed when a parent reads
   page.append(box);
 
@@ -105,19 +106,24 @@ export function createHabits({ path, mode, reading, host, page, journal, onChang
     speak(lines.join(" "));
   }
 
-  // One Ikigai rule a day. Trying it is one more vote; ignoring it costs nothing
+  // All 10 rules to tick each day; today's one is highlighted. Ticks start clear the next day
   function drawIkigai() {
     const date = today();
     const number = ruleNumber(date);
-    const done = !!(days[date] || {}).ikigai;
-    const canRead = kids && lang === "en" && voice;
+    const done = ticked(days[date], date);
+    if (view.open === -2) view.open = number;
     const summary = el("summary");
-    summary.append(el("small", tr("🌸 Today's Ikigai rule")), el("strong", words(number)[0] + (done ? " ✓" : "")));
-    ikigai.replaceChildren(summary, ...ruleCard({
-      number, done,
-      onTry: () => { if (ready) save(date, { ...days[date], date, done: (days[date] || {}).done || {}, ikigai: !done }); },
-      onRead: canRead ? () => speak(words(number).join(" ")) : null
-    }).slice(2), button(tr("📖 All 10 rules"), () => allRules(host), "link"));
+    const name = view.hide && !view.shown.has(number) ? "• • •" : words(number)[0];
+    summary.append(el("small", tr("🌸 Today's Ikigai rule")), el("strong", name),
+      el("small", tr("{n} of 10 today", { n: done.length })));
+    const onTick = (i) => {
+      if (!ready) return;
+      const now = ticked(days[date], date);
+      const next = now.includes(i) ? now.filter((x) => x !== i) : [...now, i];
+      save(date, { ...days[date], date, done: (days[date] || {}).done || {}, ikigai: next.length ? next : false });
+    };
+    const onRead = kids && lang === "en" && voice ? (i) => speak(words(i).join(" ")) : null;
+    ikigai.replaceChildren(summary, ...ruleList({ today: number, done, view, redraw: drawIkigai, onTick, onRead }));
   }
 
   function render() {

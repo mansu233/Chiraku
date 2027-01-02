@@ -1,5 +1,5 @@
 // Languages and version number. English text is the key; Malayalam is the translation.
-export const VERSION = "1.9.0";
+export const VERSION = "1.10.0";
 
 const ML = {
   // Start and sign in
@@ -199,7 +199,7 @@ const ML = {
 
   // Version
   "What's new": "പുതിയത് എന്താണ്",
-  "A new look on every page, a shorter Home, marks, a growing bird and diagrams.": "എല്ലാ പേജിലും പുതിയ രൂപം, ചെറിയ ഹോം, മാർക്ക്, വളരുന്ന കിളി, ഡയഗ്രം.",
+  "Tick any of the 10 Ikigai rules each day, and practise them with Hide names.": "ഇക്കിഗായിയുടെ 10 നിയമങ്ങളിൽ ഏതും ദിവസവും ടിക്ക് ചെയ്യാം, പേരുകൾ മറച്ച് ഓർത്തു പഠിക്കാം.",
 
   // Progress
   "My Progress": "എന്റെ പുരോഗതി",
@@ -215,16 +215,18 @@ const ML = {
   "4 areas: days this week": "4 മേഖലകൾ: ഈ ആഴ്ചയിലെ ദിവസങ്ങൾ",
   "Past weeks": "കഴിഞ്ഞ ആഴ്ചകൾ",
   "How marks work": "മാർക്ക് എങ്ങനെ",
-  "Plan A or Plan B: 10 each. Task done: 5 each, up to 5 a day. Ikigai step: 5. Diary: 5. A skip takes nothing away.": "പ്ലാൻ A അല്ലെങ്കിൽ B: 10 വീതം. ചെയ്ത ജോലി: 5 വീതം, ദിവസം പരമാവധി 5. ഇക്കിഗായ്: 5. ഡയറി: 5. ഒഴിവാക്കിയാൽ ഒന്നും കുറയില്ല.",
   "A new week starts on Saturday.": "പുതിയ ആഴ്ച ശനിയാഴ്ച തുടങ്ങും.",
   "Tap a tile to open it.": "തുറക്കാൻ ഒരു കള്ളിയിൽ തൊടൂ.",
 
   // Ikigai
+  "Plan A or Plan B: 10 each. Task done: 5 each, up to 5 a day. Ikigai: ½ for each rule ticked, 5 for all 10. Diary: 5. A skip takes nothing away.": "പ്ലാൻ A അല്ലെങ്കിൽ B: 10 വീതം. ചെയ്ത ജോലി: 5 വീതം, ദിവസം പരമാവധി 5. ഇക്കിഗായ്: ടിക്ക് ചെയ്യുന്ന ഓരോ നിയമത്തിനും ½, 10-നും കൂടി 5. ഡയറി: 5. ഒഴിവാക്കിയാൽ ഒന്നും കുറയില്ല.",
+  "{n} of 10 today": "ഇന്ന് 10-ൽ {n}",
+  "Hide names": "പേരുകൾ മറയ്ക്കുക",
+  "Show names": "പേരുകൾ കാണിക്കുക",
+  "Say each rule from memory, then tap it to check.": "ഓരോ നിയമവും ഓർത്തു പറയൂ, എന്നിട്ട് തൊട്ട് ഒത്തുനോക്കൂ.",
+  "Tick rule {n}": "നിയമം {n} ടിക്ക് ചെയ്യൂ",
   "🌸 Today's Ikigai rule": "🌸 ഇന്നത്തെ ഇക്കിഗായ് നിയമം",
   "Tiny step: {step}": "ചെറിയ ചുവട്: {step}",
-  "✓ Done today": "✓ ഇന്ന് ചെയ്തു",
-  "🌱 Try it": "🌱 ചെയ്തു നോക്കാം",
-  "📖 All 10 rules": "📖 10 നിയമങ്ങളും",
   "The 10 rules of Ikigai": "ഇക്കിഗായിയുടെ 10 നിയമങ്ങൾ",
 
   // 4-4-1

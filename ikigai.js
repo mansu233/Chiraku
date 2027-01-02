@@ -40,26 +40,42 @@ export const RULES = [
 export const ruleNumber = (date) => Math.round(Date.parse(date + "T00:00:00Z") / 86400000) % RULES.length;
 export const words = (number) => RULES[number][lang === "ml" ? 2 : 1];
 
-const heading = (number) => el("h4", RULES[number][0] + " " + (number + 1) + ". " + words(number)[0]);
+// Which rules were ticked on a day. Before 1.10 a day only held "tried today's rule"
+export const ticked = (day, date) => Array.isArray((day || {}).ikigai) ? day.ikigai : (day || {}).ikigai ? [ruleNumber(date)] : [];
+// Half a mark for each rule, so all 10 make 5. An older "tried" day keeps its 5
+export const ikigaiMarks = (day) => (day || {}).ikigai === true ? 5 : ticked(day, "").length / 2;
 
-export function ruleCard({ number, done, onTry, onRead }) {
-  const [, explanation, step] = words(number);
-  const nodes = [el("h3", tr("🌸 Today's Ikigai rule")), heading(number), el("p", explanation), el("p", tr("Tiny step: {step}", { step }), "note")];
-  const row = el("div", "", "actions");
-  const attempt = button(tr(done ? "✓ Done today" : "🌱 Try it"), onTry, done ? "picked" : "");
-  attempt.setAttribute("aria-pressed", done);
-  row.append(attempt);
-  if (onRead) row.append(button(tr("🔊 Read to me"), onRead, "plain"));
-  return [...nodes, row];
-}
-
-export function allRules(parent) {
-  const shade = el("div", "", "shade");
-  const sheet = el("div", "", "card sheet");
-  const close = () => shade.remove();
-  sheet.append(button(tr("Close"), close, "plain"), el("h3", tr("The 10 rules of Ikigai")));
-  RULES.forEach((rule, i) => sheet.append(heading(i), el("p", words(i)[1])));
-  sheet.append(button(tr("Close"), close, "plain"));
-  shade.append(sheet);
-  parent.append(shade);
+// The daily checklist of all 10 rules.
+// view holds what is open on screen: { open: rule number or -1, hide: names hidden, shown: Set }
+export function ruleList({ today, done, view, redraw, onTick, onRead }) {
+  const nodes = [];
+  const top = el("div", "", "ruleTop");
+  top.append(el("strong", tr("{n} of 10 today", { n: done.length })),
+    button(tr(view.hide ? "Show names" : "Hide names"), () => { view.hide = !view.hide; view.shown.clear(); view.open = -1; redraw(); }, "chip"));
+  nodes.push(top);
+  if (view.hide) nodes.push(el("p", tr("Say each rule from memory, then tap it to check."), "note"));
+  RULES.forEach((rule, i) => {
+    const hidden = view.hide && !view.shown.has(i);
+    const [title, explanation, step] = words(i);
+    const ticks = done.includes(i);
+    const row = el("div", "", "rule" + (i === today ? " todays" : "") + (ticks ? " won" : ""));
+    const line = el("div", "", "ruleLine");
+    const name = button((i + 1) + ". " + (hidden ? "• • •" : rule[0] + " " + title), () => {
+      if (hidden) view.shown.add(i);
+      view.open = !hidden && view.open === i ? -1 : i;
+      redraw();
+    }, "ruleName");
+    name.setAttribute("aria-expanded", view.open === i);
+    const box = button(ticks ? "✓" : "", () => onTick(i), "tick");
+    box.setAttribute("aria-pressed", ticks);
+    box.setAttribute("aria-label", tr("Tick rule {n}", { n: i + 1 }));
+    line.append(name, box);
+    row.append(line);
+    if (view.open === i) {
+      row.append(el("p", explanation), el("p", tr("Tiny step: {step}", { step }), "note"));
+      if (onRead) row.append(button(tr("🔊 Read to me"), () => onRead(i), "plain"));
+    }
+    nodes.push(row);
+  });
+  return nodes;
 }

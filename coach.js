@@ -2,6 +2,7 @@
 // Nothing is sent from here. The parent reads it, removes anything private, then copies it.
 import { tr } from "./lang.js";
 import { el, button, today } from "./ui.js";
+import { RULES, ticked } from "./ikigai.js";
 
 const GUIDE = `AI System Guidelines: Timeless Family 4-4-1 Coach
 
@@ -57,7 +58,8 @@ export function summary({ mode, lang, plan, days, journal }) {
     const skipped = marks.filter(([, x]) => x === "S");
     if (done.length) lines.push("  Done: " + done.map(([key, x]) => NAMES[key] + " (Plan " + x + ")").join(", "));
     if (skipped.length) lines.push("  Skipped (neutral): " + skipped.map(([key]) => NAMES[key]).join(", "));
-    if ((days[date] || {}).ikigai) lines.push("  Tried the day's Ikigai tiny step");
+    const rules = ticked(days[date], date);
+    if (rules.length) lines.push("  Ikigai rules practised: " + rules.map((i) => RULES[i][1][0]).join(", "));
     journal.filter((j) => j.date === date).forEach((j) => {
       const words = [j.feeling, j.title, j.text].filter(Boolean).join(" - ");
       if (words) lines.push("  Diary: " + words);
