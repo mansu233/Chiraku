@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#e9785c">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chilanka&family=Manjari:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <button type="button" id="langButton" class="plain lang"></button>
@@ -64,9 +64,11 @@
         <form id="childForm">
           <input id="childName" placeholder="Child's name" data-tp maxlength="40" required>
           <select id="childView">
-            <option value="kids" data-t>Kids (5–9)</option>
-            <option value="juniors" data-t>Juniors (10–17)</option>
+            <option value="kids" data-t>Kids view</option>
+            <option value="juniors" data-t>Juniors view</option>
           </select>
+          <p data-t>🎂 Birthday (optional)</p>
+          <div id="childBirthday" class="birthdayBoxes"></div>
           <button data-t>Add child</button>
         </form>
       </section>
@@ -97,7 +99,7 @@
   <p id="installHelp" class="note" hidden></p>
 
   <footer><span id="version"></span> · <button type="button" id="newButton" class="link" data-t>What's new</button>
-    <p id="newText" class="note" data-t hidden>Calm and goal marks, month and year progress, sharing, stars, family promise and exam results.</p></footer>
+    <p id="newText" class="note" data-t hidden>View my goals, today's steps, reminders, diary word helper and birthday wishes.</p></footer>
 
   <nav id="nav" hidden>
     <button data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span data-t>Home</span></button>

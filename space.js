@@ -10,6 +10,9 @@ import { openShare } from "./share.js";
 import { ask, savedPin, matches } from "./pin.js";
 import { createDiary } from "./diary.js";
 import { createHabits } from "./habits.js";
+import { checklist, remind, openGoalsView } from "./today.js";
+import { isBirthday, editBirthday } from "./birthday.js";
+import { optionsOf } from "./encourage.js";
 import { miniProgress, progressPage } from "./progress.js";
 import { THEMES, THEME_NAMES, currentTheme, setTheme, usePerson } from "./theme.js";
 import { lang } from "./lang.js";
@@ -97,44 +100,55 @@ export function openSpace(path, mode, reading, name) {
   let days = {};
   let family = {};
   let exams = [];
+  let plan = null;
+  let closeGoals = () => {};
   const view = { period: "week", mood: "", extra: "", optionsOpen: false };
   const home = el("div");
   const mini = el("div");
   const progress = el("div");
+  const calm = () => openCalm(mode === "kids", () => habits.update(today(), { calm: true }));
+  const big = () => optionsOf(family, mode).big;
+  // "View my goals": marks after the last goal. With no goal yet, go and add one
+  function viewGoals() {
+    const active = data.goals.filter((g) => !g.done).sort((a, b) => b.createdAt - a.createdAt);
+    if (!active.length) return tab("goals");
+    closeGoals = openGoalsView(box, active, { big: big() }, () => habits.update(today(), { goals: true }));
+  }
+  const tab = (key) => { document.querySelector(`nav button[data-tab="${key}"]`).click(); scrollTo(0, 0); };
+  function go(key) {
+    if (key === "goals") viewGoals();
+    else if (key === "calm") calm();
+    else if (key === "diary") tab("journal");
+    else if (key === "ikigai") habits.openRule();
+    else if (key === "habits") habits.show();
+    else taskForm.scrollIntoView();
+  }
+  const goalsButton = button(tr("🎯 My goals"), viewGoals, "plain");
   if (!reading) {
-    const calmDone = () => habits.update(today(), { calm: true });
-    pages.home.append(home, mini, button(tr("🌿 Calm minute"), () => openCalm(mode === "kids", calmDone), "plain"));
+    pages.home.append(home, mini, goalsButton, button(tr("🌿 Calm minute"), calm, "plain"));
     pages.progress.append(button(tr("← Back to Home"), () => open("home"), "plain"));
   }
   pages.progress.append(progress);
   function drawProgress() {
     const all = { days, tasks: data.tasks, journal: data.journal };
-    const ctx = { name, mode, reading, kids: mode === "kids", family, exams, view, redraw: drawProgress, actions };
+    const ctx = { name, mode, reading, kids: mode === "kids", family, exams, plan, big: big(), view, redraw: drawProgress, actions };
     progress.replaceChildren(...progressPage(all, ctx));
     if (!reading) {
-      mini.replaceChildren(miniProgress(all, name, () => { open("progress"); scrollTo(0, 0); }));
-      home.replaceChildren(...homeCards(all, ctx));
+      mini.replaceChildren(miniProgress(all, name, () => { open("progress"); scrollTo(0, 0); }, isBirthday(family.birthday)));
+      home.replaceChildren(...homeCards(all, ctx), checklist({ ...all, goals: data.goals }, ctx, go));
     }
-    drawGoalsRead();
-  }
-
-  // "I read my goals": marks once a day, only when there is a goal to read
-  const goalsRead = el("div");
-  function drawGoalsRead() {
-    goalsRead.replaceChildren();
-    if (reading || !data.goals.some((g) => !g.done)) return;
-    const done = !!(days[today()] || {}).goals;
-    const b = button(tr(done ? "✓ Goals read today" : "👀 I read my goals"), () => habits.update(today(), { goals: true }), done ? "plain" : "");
-    b.disabled = done;
-    goalsRead.append(b);
   }
 
   const actions = {
     saveFamily: (patch) => habits.saveFamily(patch),
     editExam: (exam) => examForm(box, exam, (value) => habits.saveExam(exam && exam.id, value)),
     deleteExam: (exam) => confirm(tr("Delete this?")) && habits.deleteExam(exam.id),
+    birthday: () => editBirthday(box, family.birthday, (birthday) => habits.saveFamily({ birthday })),
     share: async (certificate) => {
       try {
+        const answer = await remind(box, { days, tasks: data.tasks, journal: data.journal, goals: data.goals }, { plan }, !reading);
+        if (answer === "do") { open("home"); document.getElementById("checklist").scrollIntoView(); }
+        if (answer !== "share") return;
         if (!reading && mode !== "adult" && !(await parentAgrees(path[1]))) return;
         const all = { days, tasks: data.tasks, journal: data.journal };
         const points = weekTotal(all);
@@ -147,13 +161,13 @@ export function openSpace(path, mode, reading, name) {
           data.goals.length && tr("Goals") + " ✓",
           exams.length && tr("Exam results") + " ✓"
         ].filter(Boolean).join(", ");
-        await openShare(box, { name: name || "Chiraku", level: grade(points), points, includes, certificate });
+        await openShare(box, { name: name || "Chiraku", level: grade(points), points, includes, certificate, birthday: isBirthday(family.birthday) });
       } catch (error) {
         fail(error);
       }
     }
   };
-  const habits = createHabits({ path, mode, reading, host: box, page: pages.home, journal: () => data.journal, onChange: (next, f, x) => { days = next; family = f; exams = x; drawProgress(); } });
+  const habits = createHabits({ path, mode, reading, host: box, page: pages.home, journal: () => data.journal, onChange: (next, f, x, p) => { days = next; family = f; exams = x; plan = p; drawProgress(); } });
   if (!reading) pages.home.append(el("h2", tr("Today")), taskForm);
   list("home", "tasks", reading ? "Tasks" : "");
   if (!reading) {
@@ -196,6 +210,7 @@ export function openSpace(path, mode, reading, name) {
 
   const diary = createDiary({
     path, mode, reading, name, host: box, add, change, remove, fail,
+    helping: () => ({ helper: optionsOf(family, mode).words, big: big() }),
     page: pages.journal, memoryPage: reading ? null : pages.memories
   });
   if (!reading) {
@@ -220,7 +235,7 @@ export function openSpace(path, mode, reading, name) {
       form.reset();
     };
     lists.goalFull = el("p", "", "note");
-    pages.goals.append(el("h2", tr("My goals")), goalsRead, lists.goalFull, form);
+    pages.goals.append(el("h2", tr("My goals")), lists.goalFull, form);
   }
   list("goals", "goals", reading ? "Goals" : "");
 
@@ -333,7 +348,7 @@ export function openSpace(path, mode, reading, name) {
     show();
   }, fail));
   show();
-  stops.push(diary.stop, habits.stop);
+  stops.push(diary.stop, habits.stop, () => closeGoals());
 
   return open;
 }

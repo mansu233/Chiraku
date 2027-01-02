@@ -239,10 +239,12 @@ export function createHabits({ path, mode, reading, host, page, journal, onChang
     ready = true;
     problem.textContent = "";
     render();
-    if (onChange) onChange(days, family, exams);
+    if (onChange) onChange(days, family, exams, plan);
   }, fail);
   render();
   return {
+    openRule: () => { ikigai.open = true; ikigai.scrollIntoView(); },
+    show: () => box.scrollIntoView(),
     stop: () => { stop(); if (voice) voice.cancel(); },
     update,
     saveFamily: (patch) => (ready ? save("family", { ...family, ...patch }) : null),

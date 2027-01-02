@@ -4,6 +4,7 @@ import { tr, lang } from "./lang.js";
 import { el, button, input, today } from "./ui.js";
 import { weekStart, shift, marks, weekTotal, grade, BIRDS } from "./progress.js";
 import { words } from "./ikigai.js";
+import { isBirthday, balloons } from "./birthday.js";
 
 export const OPTIONS = [
   ["beat", "Beat your own week", true],
@@ -12,10 +13,14 @@ export const OPTIONS = [
   ["promise", "Family promise", true],
   ["cert", "Bird certificate", true],
   ["friday", "Friday family time", true],
-  ["exams", "Exam results", false]
+  ["exams", "Exam results", false],
+  ["words", "Diary word helper", (mode) => !!mode && mode !== "adult"],
+  ["big", "Large pictures and buttons", (mode) => mode === "kids"]
 ];
 const FOR_CHILD_ONLY = ["star", "promise"];
-export const optionsOf = (family) => Object.fromEntries(OPTIONS.map(([key, , on]) => [key, (family.options || {})[key] ?? on]));
+// Some start on or off depending on whose page it is; a parent can change any of them
+export const optionsOf = (family, mode) => Object.fromEntries(OPTIONS.map(([key, , on]) =>
+  [key, (family.options || {})[key] ?? (typeof on === "function" ? on(mode) : on)]));
 
 // this week so far against the same days of last week
 export function beatText(data) {
@@ -114,10 +119,11 @@ export function parentCards(data, { family, view, redraw, actions, name }) {
 }
 
 // The cards at the top of Home
-export function homeCards(data, { family, mode }) {
-  const options = optionsOf(family);
+export function homeCards(data, { family, mode, name }) {
+  const options = optionsOf(family, mode);
   const child = mode !== "adult";
   const nodes = [];
+  if (isBirthday(family.birthday)) nodes.push(balloons(tr("Happy birthday, {name}!", { name }), tr("Have a lovely day.")));
   const star = family.star;
   if (child && options.star && star && star.date >= shift(today(), -2)) {
     const card = el("div", "", "card center starCard");
@@ -137,8 +143,8 @@ export function homeCards(data, { family, mode }) {
   return nodes;
 }
 
-export function optionsCard({ family, reading, view, actions }) {
-  const options = optionsOf(family);
+export function optionsCard({ family, reading, view, actions, mode }) {
+  const options = optionsOf(family, mode);
   const box = el("details", "", "card");
   box.open = !!view.optionsOpen;
   box.ontoggle = () => { view.optionsOpen = box.open; };
@@ -147,10 +153,11 @@ export function optionsCard({ family, reading, view, actions }) {
     const tick = el("input");
     tick.type = "checkbox";
     tick.checked = options[key];
-    tick.onchange = () => actions.saveFamily({ options: { ...options, [key]: tick.checked } });
+    tick.onchange = () => actions.saveFamily({ options: { ...(family.options || {}), [key]: tick.checked } });
     const row = el("label", "", "option");
     row.append(tick, el("span", tr(label)));
     box.append(row);
   });
+  box.append(button(tr("🎂 Birthday"), actions.birthday, "plain"));
   return box;
 }

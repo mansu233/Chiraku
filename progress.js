@@ -5,8 +5,9 @@ import { PILLARS } from "./habits.js";
 import { ikigaiMarks } from "./ikigai.js";
 import { optionsOf, beatText, notesCard, parentCards, optionsCard } from "./encourage.js";
 import { examsCard } from "./exams.js";
+import { isBirthday } from "./birthday.js";
 
-export const MAIN_MAX = 60; // 4-4-1 40, Ikigai 5, diary 5, calm minute 5, goals read 5
+export const MAIN_MAX = 60; // 4-4-1 40, Ikigai 5, diary 5, calm minute 5, goals viewed 5
 const BONUS_MAX = 25;       // today's tasks, 5 each
 const JAR = 30;
 const won = (x) => x === "A" || x === "B";
@@ -53,11 +54,18 @@ export const BIRDS = [
 
 export const grade = (points) => BIRDS.reduce((best, b, i) => (points >= b[0] ? i : best), 0);
 
-export function bird(number, className) {
+// A party hat, placed on each bird's head
+const HATS = [[50, 37], [61, 27], [68, 30], [86, 41]];
+export const hat = (number) => {
+  const [x, y] = HATS[number];
+  return `<path d="M${x - 10} ${y}L${x + 2} ${y - 24}L${x + 12} ${y}Z" fill="#ff5d8f"/><path d="M${x - 5} ${y - 10}L${x + 8} ${y - 9}" stroke="#ffd23f" stroke-width="3"/><circle cx="${x + 2}" cy="${y - 25}" r="3.5" fill="#ffd23f"/>`;
+};
+
+export function bird(number, className, party) {
   const node = el("div", "", "bird " + (className || ""));
   node.setAttribute("role", "img");
   node.setAttribute("aria-label", tr(BIRDS[number][1]));
-  node.innerHTML = `<svg viewBox="-2 -2 104 104">${BIRDS[number][2]}</svg>`; // fixed pictures only
+  node.innerHTML = `<svg viewBox="-2 -2 104 104">${BIRDS[number][2]}${party ? hat(number) : ""}</svg>`; // fixed pictures only
   return node;
 }
 
@@ -81,13 +89,13 @@ function line(label, value, max, className) {
 const title = (name) => (name ? tr("{name}'s progress", { name }) : tr("My Progress"));
 
 // The small card on Home
-export function miniProgress(data, name, open) {
+export function miniProgress(data, name, open, party) {
   const now = marks(today(), data);
   const points = weekTotal(data);
   const node = button("", open, "card mini");
   const text = el("span", "", "miniText");
   text.append(el("strong", tr(BIRDS[grade(points)][1])), el("small", tr("This week: {n} marks", { n: points })), el("small", title(name) + " ›"));
-  node.append(bird(grade(points), "small"), text, ring(now.main));
+  node.append(bird(grade(points), "small", party), text, ring(now.main));
   return node;
 }
 
@@ -162,14 +170,14 @@ function periodCard(data, view, redraw) {
 // ctx: { name, kids, mode, reading, family, exams, view, redraw, actions }
 export function progressPage(data, ctx) {
   const { kids, mode, reading, family, view, redraw, actions } = ctx;
-  const options = optionsOf(family);
+  const options = optionsOf(family, mode);
   const start = weekStart(today());
   const points = weekTotal(data);
   const level = grade(points);
   const nodes = [el("h2", title(ctx.name))];
 
   const head = el("div", "", "card center");
-  head.append(bird(level, kids ? "huge" : "large"), el("h3", tr(BIRDS[level][1])), el("p", tr("This week: {n} marks", { n: points })));
+  head.append(bird(level, kids ? "huge" : "large", isBirthday(family.birthday)), el("h3", tr(BIRDS[level][1])), el("p", tr("This week: {n} marks", { n: points })));
   if (kids && points) head.append(el("p", tr("🎉 Well done, little bird!")));
   if (options.beat) { const beat = beatText(data); if (beat) head.append(el("p", beat, "note")); }
   if (level < BIRDS.length - 1) head.append(el("small", tr("{n} more marks and your bird grows", { n: BIRDS[level + 1][0] - points })));
@@ -189,7 +197,7 @@ export function progressPage(data, ctx) {
   todayCard.append(el("h3", tr("Today")), ring(now.main));
   if (now.bonus) todayCard.append(el("p", tr("+ {n} bonus from tasks", { n: now.bonus })));
   todayCard.append(line(tr("My 4–4–1"), now.habits, 40), line(tr("Ikigai"), now.ikigai, 5), line(tr("Diary"), now.diary, 5),
-    line(tr("Calm minute"), now.calm, 5), line(tr("Goals read"), now.goals, 5), line(tr("Tasks (bonus)"), now.bonus, BONUS_MAX, "bonus"));
+    line(tr("Calm minute"), now.calm, 5), line(tr("Goals viewed"), now.goals, 5), line(tr("Tasks (bonus)"), now.bonus, BONUS_MAX, "bonus"));
   nodes.push(todayCard, periodCard(data, view, redraw));
   if (options.note) { const notes = notesCard(data, start); if (notes) nodes.push(notes); }
 
@@ -225,7 +233,7 @@ export function progressPage(data, ctx) {
 
   const how = el("details", "", "card");
   how.append(el("summary", tr("How marks work")),
-    el("p", tr("Main marks, 60 a day: 4–4–1 Plan A or B 10 each, Ikigai ½ for each rule, Diary 5, Calm minute 5, Goals read 5.")),
+    el("p", tr("Main marks, 60 a day: 4–4–1 Plan A or B 10 each, Ikigai ½ for each rule, Diary 5, Calm minute 5, View my goals 5.")),
     el("p", tr("Bonus: 5 for each finished task, up to 25. A skip takes nothing away. A new week starts on Saturday.")));
   nodes.push(how);
   return nodes;

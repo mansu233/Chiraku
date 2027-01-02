@@ -7,7 +7,10 @@ import { doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot,
 import { tr } from "./lang.js";
 import { openSpace, closeSpace, KINDS } from "./space.js";
 import { ask, newPin, savedPin, matches } from "./pin.js";
-import { bird, grade, weekTotal, BIRDS } from "./progress.js";
+import { bird, grade, weekTotal, shift, BIRDS } from "./progress.js";
+import { el, button, today } from "./ui.js";
+import { isBirthday, birthdayFields, readBirthday, editBirthday, balloons } from "./birthday.js";
+import { optionsOf } from "./encourage.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $("message").textContent = text; };
@@ -291,13 +294,60 @@ async function removeChild(id, name) {
   }
 }
 
+// The optional birthday boxes on the "Add child" form
+let newBirthday = null;
+function drawBirthdayBoxes() {
+  const box = $("childBirthday");
+  newBirthday = {};
+  box.replaceChildren();
+  for (const f of birthdayFields()) {
+    let node;
+    if (f.type === "select") {
+      node = el("select");
+      node.append(...f.options.map(([value, text]) => new Option(text, value)));
+    } else {
+      node = el("input");
+      node.maxLength = f.max;
+      node.inputMode = "numeric";
+    }
+    const label = el("label", tr(f.label));
+    label.append(node);
+    box.append(label);
+    newBirthday[f.key] = node;
+  }
+}
+
+// Birthday settings live with the child's other family settings
+const familyRef = (id) => doc(db, "users", me.uid, "children", id, "habits", "family");
+const saveFamily = (id, family, patch) => setDoc(familyRef(id), { ...family, ...patch }).catch(fail);
+
+// For the parent: "Today is ...'s birthday" and a reminder the day before
+function birthdayNotice(id, name, family) {
+  if (isBirthday(family.birthday)) {
+    const card = balloons(tr("Today is {name}'s birthday", { name }));
+    const sent = family.star && family.star.date === today() && family.star.word === "Happy birthday";
+    if (sent) card.append(el("p", tr("Birthday star sent ⭐"), "note"));
+    else if (optionsOf(family).star) card.append(button(tr("⭐ Send a birthday star"), () => {
+      const text = prompt(tr("Add a few words (optional)"), "");
+      if (text !== null) saveFamily(id, family, { star: { date: today(), word: "Happy birthday", text: text.trim().slice(0, 80) } });
+    }));
+    return [card];
+  }
+  if (isBirthday(family.birthday, shift(today(), 1))) return [el("p", tr("🎂 Tomorrow is {name}'s birthday", { name }), "card")];
+  return [];
+}
+
 function showChildren() {
   const children = collection(db, "users", me.uid, "children");
+  drawBirthdayBoxes();
   $("childForm").onsubmit = (e) => {
     e.preventDefault();
     const name = $("childName").value.trim();
     if (!name) return;
-    addDoc(children, { name, view: $("childView").value }).catch(fail);
+    const { birthday, problem } = readBirthday(Object.fromEntries(Object.entries(newBirthday).map(([k, n]) => [k, n.value.trim()])));
+    if (problem) return alert(tr(problem));
+    addDoc(children, { name, view: $("childView").value })
+      .then((ref) => birthday && setDoc(familyRef(ref.id), { birthday })).catch(fail);
     $("childForm").reset();
   };
   stops.children = onSnapshot(children, (list) => {
@@ -315,8 +365,11 @@ function showChildren() {
       const childCard = card(child.name + " (" + tr(child.view === "kids" ? "Kids" : "Juniors") + ")", [
         [tr("Open for {name}", { name: child.name }), () => openForChild(id, child)],
         [tr("Read entries"), () => go({ id, child, reading: true })],
+        [tr("🎂 Birthday"), () => editBirthday($("familyTab"), family.birthday, (birthday) => saveFamily(id, family, { birthday })), "plain"],
         [tr("Remove"), () => removeChild(id, child.name), "plain"]
       ]);
+      const party = document.createElement("div");
+      $("alerts").append(party);
       const badge = document.createElement("p");
       childCard.insertBefore(badge, childCard.lastChild);
       badges.push(onSnapshot(query(collection(db, "users", me.uid, "children", id, "journal"), where("seen", "==", false)),
@@ -326,15 +379,17 @@ function showChildren() {
       week.className = "childWeek";
       childCard.insertBefore(week, childCard.lastChild);
       const data = { days: {}, tasks: [], journal: [] };
+      let family = {};
       const draw = () => {
         const points = weekTotal(data);
         const text = document.createElement("span");
         text.textContent = tr(BIRDS[grade(points)][1]) + " · " + tr("This week: {n} marks", { n: points });
-        week.replaceChildren(bird(grade(points), "tiny"), text);
+        week.replaceChildren(bird(grade(points), "tiny", isBirthday(family.birthday)), text);
+        party.replaceChildren(...birthdayNotice(id, child.name, family));
       };
       const watch = (kind, apply) => badges.push(onSnapshot(collection(db, "users", me.uid, "children", id, kind),
         (snap) => { apply(snap.docs); draw(); }, () => {}));
-      watch("habits", (docs) => { data.days = Object.fromEntries(docs.map((d) => [d.id, d.data()])); });
+      watch("habits", (docs) => { data.days = Object.fromEntries(docs.map((d) => [d.id, d.data()])); family = data.days.family || {}; });
       watch("tasks", (docs) => { data.tasks = docs.map((d) => d.data()); });
       watch("journal", (docs) => { data.journal = docs.map((d) => d.data()); });
       draw();

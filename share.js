@@ -1,7 +1,7 @@
 // Makes a picture of the week's bird on the phone, to send on WhatsApp. Only name, bird, grade and marks are shown
 import { tr, lang } from "./lang.js";
 import { el, button } from "./ui.js";
-import { BIRDS } from "./progress.js";
+import { BIRDS, hat } from "./progress.js";
 
 const load = (src) => new Promise((resolve, reject) => {
   const image = new Image();
@@ -10,7 +10,7 @@ const load = (src) => new Promise((resolve, reject) => {
   image.src = src;
 });
 
-async function picture({ name, level, points, includes, certificate }) {
+async function picture({ name, level, points, includes, certificate, birthday }) {
   const size = 1080;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -25,7 +25,7 @@ async function picture({ name, level, points, includes, certificate }) {
     pen.lineWidth = 18;
     pen.strokeRect(34, 34, size - 68, size - 68);
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="-2 -2 104 104"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a4f91"/><stop offset="1" stop-color="#2aa3e8"/></linearGradient></defs><rect x="-2" y="-2" width="104" height="104" rx="25" fill="url(#g)"/>${BIRDS[level][2]}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="-2 -2 104 104"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a4f91"/><stop offset="1" stop-color="#2aa3e8"/></linearGradient></defs><rect x="-2" y="-2" width="104" height="104" rx="25" fill="url(#g)"/>${BIRDS[level][2]}${birthday ? hat(level) : ""}</svg>`;
   const art = await load("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
   try { await document.fonts.load('800 60px "Nunito"'); await document.fonts.load('700 60px "Manjari"', "ചിറക്"); } catch { /* the phone's font is used */ }
   pen.textAlign = "center";
@@ -35,7 +35,7 @@ async function picture({ name, level, points, includes, certificate }) {
     pen.fillText(text, size / 2, y, size - 120);
   };
   write(certificate ? tr("🏅 Chiraku certificate") : "Chiraku ചിറക്", 130, 56, 800);
-  write(name, 220, 76, 800);
+  write(birthday ? tr("🎉 Happy birthday, {name}!", { name }) : name, 220, 76, 800);
   pen.drawImage(art, (size - 500) / 2, 265, 500, 500);
   write(tr(BIRDS[level][1]), 845, 64, 800);
   write(tr("This week: {n} marks", { n: points }), 915, 44);
@@ -48,6 +48,7 @@ export async function openShare(host, info) {
   const blob = await picture(info);
   const file = new File([blob], "chiraku.png", { type: "image/png" });
   const text = [
+    info.birthday ? tr("🎉 Happy birthday, {name}!", { name: info.name }) : "",
     tr(info.certificate ? "🏅 {name} reached the Chiraku bird!" : "🐦 {name}'s week in Chiraku", { name: info.name }),
     tr(BIRDS[info.level][1]) + ": " + tr("{n} marks", { n: info.points }),
     info.includes ? tr("Includes: {list}", { list: info.includes }) : "",

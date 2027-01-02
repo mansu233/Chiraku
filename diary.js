@@ -36,7 +36,7 @@ function contents(card, j) {
   }
 }
 
-export function createDiary({ path, mode, reading, name, page, memoryPage, host, add, change, remove, fail }) {
+export function createDiary({ path, mode, reading, name, page, memoryPage, host, add, change, remove, fail, helping }) {
   const uid = path[1];
   const owner = path[3] || uid;
   const memory = (id) => doc(db, "users", uid, "memories", id);
@@ -59,7 +59,7 @@ export function createDiary({ path, mode, reading, name, page, memoryPage, host,
   const mayEdit = (j) => mode === "adult" || j.date === today();
   function write(j) {
     writer = openWriter({
-      host, mode, entry: j,
+      host, mode, entry: j, ...helping(),
       save: (data, date) => {
         if (j) {
           if (!mayEdit(j)) return "This entry can only be changed on the day it was written.";
@@ -158,7 +158,8 @@ export function createDiary({ path, mode, reading, name, page, memoryPage, host,
     const newest = (a, b) => b.createdAt - a.createdAt;
 
     if (reading) {
-      entries.filter((j) => j.seen === false).forEach((j) => { fresh.add(j.id); change("journal", j.id, { seen: true }); });
+      // mark each new entry as seen once, even if this page is drawn again first
+      entries.filter((j) => j.seen === false && !fresh.has(j.id)).forEach((j) => { fresh.add(j.id); change("journal", j.id, { seen: true }); });
       const unread = entries.filter((j) => fresh.has(j.id)).sort(newest);
       newBox.replaceChildren(...(unread.length ? [el("h3", tr("🔵 New entries")), ...unread.map(entryCard)] : []));
     }

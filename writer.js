@@ -3,6 +3,7 @@ import { tr } from "./lang.js";
 import { el, button, input, today, icon } from "./ui.js";
 import { THEMES, THEME_NAMES, currentTheme, setTheme } from "./theme.js";
 import { drawingPad } from "./draw.js";
+import { wordHelper } from "./words.js";
 import { shrinkPhoto, recordVoice, isPhoto, isVoice, VOICE_SECONDS } from "./media.js";
 
 export const FACES = ["😄", "🙂", "😐", "😟", "😢"];
@@ -24,7 +25,7 @@ const ART = {
   paper: WING(120, 26, "#9bc4e4")
 };
 
-export function openWriter({ host, mode, entry, save }) {
+export function openWriter({ host, mode, entry, save, helper, big }) {
   const kids = mode === "kids";
   const editing = !!entry;
   const e = entry || {};
@@ -102,6 +103,19 @@ export function openWriter({ host, mode, entry, save }) {
     text = area(tr("Write in English or Malayalam"), 5000, e.text || "");
     text.className = "writerText";
     words.append(text);
+  }
+
+  // words to tap, above the writing boxes
+  let helperNode = null;
+  if (helper) {
+    const areas = [...boxes, ...(text ? [text] : [])];
+    let target = areas[0];
+    const help = wordHelper({ area: () => target, big });
+    areas.forEach((node) => {
+      ["focus", "input", "click", "keyup"].forEach((type) => node.addEventListener(type, () => { target = node; help.refresh(); }));
+    });
+    help.refresh();
+    helperNode = help.node;
   }
 
   // things added to the page
@@ -239,7 +253,7 @@ export function openWriter({ host, mode, entry, save }) {
     art.innerHTML = `<svg viewBox="0 0 320 130">${ART[state.theme]}</svg>`; // fixed pictures only
   }
 
-  inner.append(top, dateRow, faces, title, words, chosen, photoBox, voiceBox, tools, message, ...Object.values(panels), file, art);
+  inner.append(top, dateRow, faces, title, ...(helperNode ? [helperNode] : []), words, chosen, photoBox, voiceBox, tools, message, ...Object.values(panels), file, art);
   page.append(inner);
   paint();
   showStickers();
