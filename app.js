@@ -7,6 +7,7 @@ import { doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot,
 import { tr } from "./lang.js";
 import { openSpace, closeSpace, KINDS } from "./space.js";
 import { ask, newPin, savedPin, matches } from "./pin.js";
+import { bird, grade, weekTotal, BIRDS } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $("message").textContent = text; };
@@ -320,6 +321,23 @@ function showChildren() {
       childCard.insertBefore(badge, childCard.lastChild);
       badges.push(onSnapshot(query(collection(db, "users", me.uid, "children", id, "journal"), where("seen", "==", false)),
         (unread) => { badge.textContent = unread.docs.length ? tr("🔵 New entries: {n}", { n: unread.docs.length }) : ""; }, fail));
+      // Each child's own bird and marks for the week (no ranking)
+      const week = document.createElement("div");
+      week.className = "childWeek";
+      childCard.insertBefore(week, childCard.lastChild);
+      const data = { days: {}, tasks: [], journal: [] };
+      const draw = () => {
+        const points = weekTotal(data);
+        const text = document.createElement("span");
+        text.textContent = tr(BIRDS[grade(points)][1]) + " · " + tr("This week: {n} marks", { n: points });
+        week.replaceChildren(bird(grade(points), "tiny"), text);
+      };
+      const watch = (kind, apply) => badges.push(onSnapshot(collection(db, "users", me.uid, "children", id, kind),
+        (snap) => { apply(snap.docs); draw(); }, () => {}));
+      watch("habits", (docs) => { data.days = Object.fromEntries(docs.map((d) => [d.id, d.data()])); });
+      watch("tasks", (docs) => { data.tasks = docs.map((d) => d.data()); });
+      watch("journal", (docs) => { data.journal = docs.map((d) => d.data()); });
+      draw();
       $("children").append(childCard);
     });
   }, fail);

@@ -3,6 +3,11 @@ import { db } from "./firebase-config.js";
 import { tr } from "./lang.js";
 import { openCalm, closeCalm } from "./calm.js";
 import { el, button, input, today, tidy, editBox } from "./ui.js";
+import { weekTotal, grade } from "./progress.js";
+import { homeCards } from "./encourage.js";
+import { examForm } from "./exams.js";
+import { openShare } from "./share.js";
+import { ask, savedPin, matches } from "./pin.js";
 import { createDiary } from "./diary.js";
 import { createHabits } from "./habits.js";
 import { miniProgress, progressPage } from "./progress.js";
@@ -35,6 +40,19 @@ function askTwoMinutes(parent, park, doNow) {
     button(tr("Cancel"), () => shade.remove(), "link"));
   shade.append(form);
   parent.append(shade);
+}
+
+// A child needs the parent PIN before anything leaves the app
+async function parentAgrees(uid) {
+  const hash = await savedPin(uid);
+  let error = "";
+  while (hash) {
+    const pin = await ask("Parent PIN", { error });
+    if (pin === null) return false;
+    if (await matches(uid, pin, hash)) return true;
+    error = "Wrong PIN.";
+  }
+  return true;
 }
 
 // path: ["users", uid] or ["users", uid, "children", childId]
@@ -77,19 +95,65 @@ export function openSpace(path, mode, reading, name) {
   }
   // Marks and diagrams: a small card on Home, and the My Progress page
   let days = {};
+  let family = {};
+  let exams = [];
+  const view = { period: "week", mood: "", extra: "", optionsOpen: false };
+  const home = el("div");
   const mini = el("div");
   const progress = el("div");
   if (!reading) {
-    pages.home.append(mini, button(tr("🌿 Calm minute"), () => openCalm(mode === "kids"), "plain"));
+    const calmDone = () => habits.update(today(), { calm: true });
+    pages.home.append(home, mini, button(tr("🌿 Calm minute"), () => openCalm(mode === "kids", calmDone), "plain"));
     pages.progress.append(button(tr("← Back to Home"), () => open("home"), "plain"));
   }
   pages.progress.append(progress);
   function drawProgress() {
     const all = { days, tasks: data.tasks, journal: data.journal };
-    progress.replaceChildren(...progressPage(all, mode === "kids"));
-    if (!reading) mini.replaceChildren(miniProgress(all, () => { open("progress"); scrollTo(0, 0); }));
+    const ctx = { name, mode, reading, kids: mode === "kids", family, exams, view, redraw: drawProgress, actions };
+    progress.replaceChildren(...progressPage(all, ctx));
+    if (!reading) {
+      mini.replaceChildren(miniProgress(all, name, () => { open("progress"); scrollTo(0, 0); }));
+      home.replaceChildren(...homeCards(all, ctx));
+    }
+    drawGoalsRead();
   }
-  const habits = createHabits({ path, mode, reading, host: box, page: pages.home, journal: () => data.journal, onChange: (next) => { days = next; drawProgress(); } });
+
+  // "I read my goals": marks once a day, only when there is a goal to read
+  const goalsRead = el("div");
+  function drawGoalsRead() {
+    goalsRead.replaceChildren();
+    if (reading || !data.goals.some((g) => !g.done)) return;
+    const done = !!(days[today()] || {}).goals;
+    const b = button(tr(done ? "✓ Goals read today" : "👀 I read my goals"), () => habits.update(today(), { goals: true }), done ? "plain" : "");
+    b.disabled = done;
+    goalsRead.append(b);
+  }
+
+  const actions = {
+    saveFamily: (patch) => habits.saveFamily(patch),
+    editExam: (exam) => examForm(box, exam, (value) => habits.saveExam(exam && exam.id, value)),
+    deleteExam: (exam) => confirm(tr("Delete this?")) && habits.deleteExam(exam.id),
+    share: async (certificate) => {
+      try {
+        if (!reading && mode !== "adult" && !(await parentAgrees(path[1]))) return;
+        const all = { days, tasks: data.tasks, journal: data.journal };
+        const points = weekTotal(all);
+        const start = new Date();
+        start.setDate(start.getDate() - ((start.getDay() + 1) % 7));
+        const thisWeek = (date) => date >= today(start.getTime()) && date <= today();
+        // Says what is part of the week, without showing any of it
+        const includes = [
+          data.journal.some((j) => thisWeek(j.date)) && tr("Diary") + " ✓",
+          data.goals.length && tr("Goals") + " ✓",
+          exams.length && tr("Exam results") + " ✓"
+        ].filter(Boolean).join(", ");
+        await openShare(box, { name: name || "Chiraku", level: grade(points), points, includes, certificate });
+      } catch (error) {
+        fail(error);
+      }
+    }
+  };
+  const habits = createHabits({ path, mode, reading, host: box, page: pages.home, journal: () => data.journal, onChange: (next, f, x) => { days = next; family = f; exams = x; drawProgress(); } });
   if (!reading) pages.home.append(el("h2", tr("Today")), taskForm);
   list("home", "tasks", reading ? "Tasks" : "");
   if (!reading) {
@@ -156,7 +220,7 @@ export function openSpace(path, mode, reading, name) {
       form.reset();
     };
     lists.goalFull = el("p", "", "note");
-    pages.goals.append(el("h2", tr("My goals")), lists.goalFull, form);
+    pages.goals.append(el("h2", tr("My goals")), goalsRead, lists.goalFull, form);
   }
   list("goals", "goals", reading ? "Goals" : "");
 

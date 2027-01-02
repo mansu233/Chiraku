@@ -60,6 +60,7 @@ export function summary({ mode, lang, plan, days, journal }) {
     if (skipped.length) lines.push("  Skipped (neutral): " + skipped.map(([key]) => NAMES[key]).join(", "));
     const rules = ticked(days[date], date);
     if (rules.length) lines.push("  Ikigai rules practised: " + rules.map((i) => RULES[i][1][0]).join(", "));
+    Object.values((days[date] || {}).notes || {}).forEach((text) => lines.push("  In real life: " + text));
     journal.filter((j) => j.date === date).forEach((j) => {
       const words = [j.feeling, j.title, j.text].filter(Boolean).join(" - ");
       if (words) lines.push("  Diary: " + words);

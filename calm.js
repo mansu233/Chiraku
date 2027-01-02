@@ -72,7 +72,7 @@ function speak(text) {
   });
 }
 
-export function openCalm(forKids) {
+export function openCalm(forKids, onDone) {
   closeCalm();
   let sound = true;
   voices(); // asks the phone to load its voices
@@ -136,6 +136,7 @@ export function openCalm(forKids) {
     await step("Look around. Name three things you can see.", 12000);
     await step("Listen. Name two sounds you can hear.", 10000);
     await step("Touch something. Notice how it feels.", 8000);
+    if (mine === run && onDone) onDone(); // finished: this counts for today
     await step(forKids
       ? "Well done. If something still worries you, tell a grown-up you trust."
       : "Well done. If something still bothers you, park it, or wash your face and take a short walk.", 0);

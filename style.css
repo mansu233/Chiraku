@@ -231,3 +231,23 @@ h2:empty { display: none; }
 .ruleLine .ruleName { flex: 1; min-width: 0; margin: 0; padding: 6px 2px; text-align: left; background: none; color: var(--ink); border-radius: 10px; line-height: 1.35; }
 .ruleLine .tick { flex: none; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; font-size: 22px; border: 2px solid var(--edge); background: var(--field); color: #fff; border-radius: 12px; }
 .ruleLine .tick[aria-pressed="true"] { background: #2e7d32; border-color: #2e7d32; }
+
+button:disabled { opacity: .75; cursor: default; }
+.bars i { margin: 0 auto; width: 100%; max-width: 30px; }
+.bars small { font-size: 11px; }
+.meter.bonus i { background: var(--sun); }
+.bigStar { font-size: 48px; margin: 0; line-height: 1.1; }
+.starCard { border: 2px solid var(--sun); }
+.childWeek { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+label.option { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; }
+label.option input { width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; }
+.exam { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.exam table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.exam td { padding: 3px 4px 3px 0; vertical-align: top; }
+.exam .change { text-align: right; font-size: 13px; opacity: .8; }
+.totalRow td { font-weight: 800; border-top: 1px solid var(--line); }
+.totalRow td:last-child { text-align: right; }
+.subjectRow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.subjectRow input { padding-inline: 8px; }
+.photo { display: block; width: 100%; height: auto; border-radius: 14px; margin: 8px 0; }
+.linkButton { display: block; text-align: center; padding: 12px; margin: 6px 0; border-radius: 30px; background: var(--soft); color: var(--ink); font-weight: 700; text-decoration: none; }

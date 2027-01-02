@@ -1,11 +1,12 @@
 // My 4-4-1: four life pillars, one small action for each, and one guiding word.
 // Plan A is the full habit, Plan B a tiny version. Both count. A skip is neutral and nothing is lost.
 import { db } from "./firebase-config.js";
-import { collection, doc, setDoc, onSnapshot }
+import { collection, doc, setDoc, deleteDoc, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { tr, lang } from "./lang.js";
 import { el, button, today, editBox } from "./ui.js";
 import { coachBox } from "./coach.js";
+import { optionsOf } from "./encourage.js";
 import { ruleList, ruleNumber, words, ticked } from "./ikigai.js";
 
 // key, picture, name for grown-ups and juniors, name for young children
@@ -25,6 +26,8 @@ export function createHabits({ path, mode, reading, host, page, journal, onChang
   let plan = null;
   let days = {};
   let ready = false;
+  let family = {};
+  let exams = [];
   const voice = window.speechSynthesis;
   let openKey = ""; // which of the four tiles is open
   const ikigai = el("details", "", "card ikigai");
@@ -65,6 +68,11 @@ export function createHabits({ path, mode, reading, host, page, journal, onChang
       if (!Object.values(actions).some((x) => x.a || x.b)) return "Please fill in at least one action.";
       save("plan", { word: v.word, actions });
     });
+  }
+
+  // Add something to a day without losing what is already there
+  function update(date, patch) {
+    if (ready) save(date, { ...days[date], date, done: (days[date] || {}).done || {}, ...patch });
   }
 
   // choice: "A", "B" or "S" (skip). Tapping the same one again clears it
@@ -120,10 +128,19 @@ export function createHabits({ path, mode, reading, host, page, journal, onChang
       if (!ready) return;
       const now = ticked(days[date], date);
       const next = now.includes(i) ? now.filter((x) => x !== i) : [...now, i];
+      if (next.includes(i) && optionsOf(family).note) view.open = i; // invite a line about it
       save(date, { ...days[date], date, done: (days[date] || {}).done || {}, ikigai: next.length ? next : false });
     };
     const onRead = kids && lang === "en" && voice ? (i) => speak(words(i).join(" ")) : null;
-    ikigai.replaceChildren(summary, ...ruleList({ today: number, done, view, redraw: drawIkigai, onTick, onRead }));
+    const note = optionsOf(family).note ? {
+      text: (i) => ((days[date] || {}).notes || {})[i] || "",
+      save: (i, text) => {
+        const notes = { ...((days[date] || {}).notes), [i]: text };
+        if (!text) delete notes[i];
+        update(date, { notes });
+      }
+    } : null;
+    ikigai.replaceChildren(summary, ...ruleList({ today: number, done, view, redraw: drawIkigai, onTick, onRead, note }));
   }
 
   function render() {
@@ -214,14 +231,22 @@ export function createHabits({ path, mode, reading, host, page, journal, onChang
 
   const stop = onSnapshot(collection(db, ...path, "habits"), (snap) => {
     const all = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+    // One collection holds the plan, the family settings, exam results and one record per day
     plan = all.plan && all.plan.actions ? all.plan : null;
-    delete all.plan;
-    days = all;
+    family = all.family || {};
+    exams = Object.entries(all).filter(([id]) => id.startsWith("exam_")).map(([id, x]) => ({ ...x, id }));
+    days = Object.fromEntries(Object.entries(all).filter(([id]) => /^\d{4}-\d{2}-\d{2}$/.test(id)));
     ready = true;
     problem.textContent = "";
     render();
-    if (onChange) onChange(days);
+    if (onChange) onChange(days, family, exams);
   }, fail);
   render();
-  return { stop: () => { stop(); if (voice) voice.cancel(); } };
+  return {
+    stop: () => { stop(); if (voice) voice.cancel(); },
+    update,
+    saveFamily: (patch) => (ready ? save("family", { ...family, ...patch }) : null),
+    saveExam: (id, value) => save(id || "exam_" + Date.now(), value),
+    deleteExam: (id) => deleteDoc(ref(id)).catch(fail)
+  };
 }

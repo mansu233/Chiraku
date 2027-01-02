@@ -1,6 +1,6 @@
 // The 10 rules of Ikigai in our own words: one a day, each with a tiny step
 import { tr, lang } from "./lang.js";
-import { el, button } from "./ui.js";
+import { el, button, input } from "./ui.js";
 
 // picture, then [title, explanation, tiny step] in English and Malayalam
 export const RULES = [
@@ -47,7 +47,7 @@ export const ikigaiMarks = (day) => (day || {}).ikigai === true ? 5 : ticked(day
 
 // The daily checklist of all 10 rules.
 // view holds what is open on screen: { open: rule number or -1, hide: names hidden, shown: Set }
-export function ruleList({ today, done, view, redraw, onTick, onRead }) {
+export function ruleList({ today, done, view, redraw, onTick, onRead, note }) {
   const nodes = [];
   const top = el("div", "", "ruleTop");
   top.append(el("strong", tr("{n} of 10 today", { n: done.length })),
@@ -74,6 +74,13 @@ export function ruleList({ today, done, view, redraw, onTick, onRead }) {
     if (view.open === i) {
       row.append(el("p", explanation), el("p", tr("Tiny step: {step}", { step }), "note"));
       if (onRead) row.append(button(tr("🔊 Read to me"), () => onRead(i), "plain"));
+      if (note && ticks) {
+        const line = input(tr("I did it in real life: …"), 100);
+        line.value = note.text(i);
+        line.setAttribute("aria-label", tr("I did it in real life: …"));
+        row.append(line, button(tr("Save my line"), () => note.save(i, line.value.trim()), "plain"));
+        if (note.text(i)) row.append(el("small", tr("✓ Saved. Talk about it together.")));
+      }
     }
     nodes.push(row);
   });

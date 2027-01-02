@@ -23,9 +23,10 @@ const ICONS = {
   smile: "M12 3a9 9 0 100 18 9 9 0 000-18zM8 14c2 3 6 3 8 0M9 9h.01M15 9h.01",
   idea: "M9 18h6M10 21h4M12 3a6 6 0 00-3 11c1 1 1 2 1 4h4c0-2 0-3 1-4a6 6 0 00-3-11z",
   tag: "M3 12V3h9l9 9-9 9zM7.500 7.500h.01",
-  theme: "M3 17a9 9 0 0118 0M7 17a5 5 0 0110 0M3 20h18"
+  theme: "M3 17a9 9 0 0118 0M7 17a5 5 0 0110 0M3 20h18",
+  share: "M12 15V3M8 7l4-4 4 4M5 12v9h14v-9"
 };
-const PICTURES = [["✏️", "pen"], ["🌿", "leaf"], ["🅿️", "park"], ["🕘", "clock"], ["📋", "copy"], ["👨‍👩‍👧", "family"], ["📖", "book"], ["🔊", "sound"]];
+const PICTURES = [["✏️", "pen"], ["🌿", "leaf"], ["🅿️", "park"], ["🕘", "clock"], ["📋", "copy"], ["👨‍👩‍👧", "family"], ["📖", "book"], ["🔊", "sound"], ["📤", "share"]];
 export function icon(name) {
   const box = document.createElement("span");
   box.className = "icon";
