@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#e9785c">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chilanka&family=Manjari:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <button type="button" id="langButton" class="plain lang"></button>
@@ -31,6 +31,10 @@
     <div id="nameBox" hidden>
       <label for="name" data-t>Your name</label>
       <input id="name" maxlength="60" autocomplete="name">
+    </div>
+    <div id="regBirthdayBox" hidden>
+      <p data-t>🎂 Birthday (optional)</p>
+      <div id="regBirthday" class="birthdayBoxes"></div>
     </div>
     <label for="email" data-t>Email</label>
     <input id="email" type="email" autocomplete="email" autocapitalize="none" required>
@@ -76,6 +80,10 @@
         <h2 data-t>Parent PIN</h2>
         <button id="setPin" class="plain" data-t>Set or change PIN</button>
       </section>
+      <section id="members" hidden>
+        <h2 data-t>Members</h2>
+        <div id="memberList"></div>
+      </section>
       <section id="admin" hidden>
         <h2 data-t>Waiting for approval</h2>
         <div id="pending"></div>
@@ -99,12 +107,10 @@
   <p id="installHelp" class="note" hidden></p>
 
   <footer><span id="version"></span> · <button type="button" id="newButton" class="link" data-t>What's new</button>
-    <p id="newText" class="note" data-t hidden>View my goals, today's steps, reminders, diary word helper and birthday wishes.</p></footer>
+    <p id="newText" class="note" data-t hidden>Today's steps open their own windows, choose who sees which steps, goal pictures with a road and countdown, and birthday at registration.</p></footer>
 
   <nav id="nav" hidden>
     <button data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span data-t>Home</span></button>
-    <button data-tab="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg><span data-t>Diary</span></button>
-    <button data-tab="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h13l-3 4 3 4H5"/></svg><span data-t>Goals</span></button>
     <button data-tab="family" id="familyButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-4 3-6 6-6s6 2 6 6M17 11a2.5 2.5 0 100-5M17 14c3 0 5 2 5 5"/></svg><span data-t>Family</span></button>
   </nav>
 

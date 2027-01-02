@@ -132,7 +132,7 @@ export function homeCards(data, { family, mode, name }) {
   }
   const promise = family.promise;
   if (child && options.promise && promise && promise.text && BIRDS[promise.level]) {
-    const reached = grade(weekTotal(data)) >= promise.level;
+    const reached = grade(weekTotal(data), data.steps) >= promise.level;
     nodes.push(el("p", reached
       ? tr("🎉 You reached it! {reward}", { reward: promise.text })
       : tr("🎁 {bird} = {reward}", { bird: tr(BIRDS[promise.level][1]), reward: promise.text }), "card"));

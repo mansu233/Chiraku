@@ -18,7 +18,8 @@ service cloud.firestore {
 
       allow create: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status'])
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status', 'birthday'])
+        && (!('birthday' in request.resource.data) || request.resource.data.birthday is map)
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 60
         && request.resource.data.email == request.auth.token.email
@@ -26,8 +27,9 @@ service cloud.firestore {
         && request.resource.data.status == 'pending';
 
       allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['approved', 'rejected'];
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'steps'])
+        && request.resource.data.status in ['approved', 'rejected']
+        && (!('steps' in request.resource.data) || request.resource.data.steps is list);
 
       // My own goals, tasks, journal and parked thoughts
       match /{kind}/{itemId} {

@@ -17,7 +17,7 @@ export const PILLARS = [
   ["duty", "🧺", "Money and duties", "Helping at home"]
 ];
 
-export function createHabits({ path, mode, reading, host, page, journal, onChange }) {
+export function createHabits({ path, mode, reading, host, page, ikigaiPage, journal, onChange }) {
   const kids = mode === "kids";
   const ref = (id) => doc(db, ...path, "habits", id);
   const label = (p) => p[1] + " " + tr(kids ? p[3] : p[2]);
@@ -32,7 +32,7 @@ export function createHabits({ path, mode, reading, host, page, journal, onChang
   let openKey = ""; // which of the four tiles is open
   const ikigai = el("details", "", "card ikigai");
   const view = { open: -2, hide: false, shown: new Set() }; // -2: open today's rule
-  if (!reading) page.append(ikigai); // a child's own card, not needed when a parent reads
+  if (!reading) ikigaiPage.append(ikigai); // a child's own card, not needed when a parent reads
   page.append(box);
 
   const fail = (e) => {
@@ -243,8 +243,7 @@ export function createHabits({ path, mode, reading, host, page, journal, onChang
   }, fail);
   render();
   return {
-    openRule: () => { ikigai.open = true; ikigai.scrollIntoView(); },
-    show: () => box.scrollIntoView(),
+    openRule: () => { ikigai.open = true; },
     stop: () => { stop(); if (voice) voice.cancel(); },
     update,
     saveFamily: (patch) => (ready ? save("family", { ...family, ...patch }) : null),

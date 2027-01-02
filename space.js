@@ -10,6 +10,8 @@ import { openShare } from "./share.js";
 import { ask, savedPin, matches } from "./pin.js";
 import { createDiary } from "./diary.js";
 import { createHabits } from "./habits.js";
+import { stepsShown } from "./steps.js";
+import { goalView, picturePicker } from "./goalart.js";
 import { checklist, remind, openGoalsView } from "./today.js";
 import { isBirthday, editBirthday } from "./birthday.js";
 import { optionsOf } from "./encourage.js";
@@ -27,6 +29,8 @@ export function closeSpace() {
   stops.forEach((stop) => stop());
   stops = [];
   closeCalm();
+  window.onpopstate = null;
+  document.body.classList.remove("windowed");
   usePerson("");
   box.replaceChildren();
 }
@@ -60,7 +64,8 @@ async function parentAgrees(uid) {
 
 // path: ["users", uid] or ["users", uid, "children", childId]
 // mode: "adult", "juniors" or "kids". reading: a parent looking at a child's space
-export function openSpace(path, mode, reading, name) {
+// allowed: the steps the admin (or the parent's admin) lets this person use
+export function openSpace(path, mode, reading, name, { allowed, birthday } = {}) {
   closeSpace();
   usePerson(path[path.length - 1]);
   const data = { goals: [], tasks: [], journal: [], parked: [] };
@@ -72,7 +77,8 @@ export function openSpace(path, mode, reading, name) {
   const remove = (kind, id) => deleteDoc(doc(db, ...path, kind, id)).catch(fail);
   const askRemove = (kind, id) => confirm(tr("Delete this?")) && remove(kind, id);
   
-  const pages = { progress: el("section", "", "progress"), home: el("section"), journal: el("section"), goals: el("section"), history: el("section"), memories: el("section") };
+  const pages = { progress: el("section", "", "progress"), home: el("section"), habits: el("section"), ikigai: el("section"), tasks: el("section"),
+    journal: el("section"), goals: el("section"), history: el("section"), memories: el("section") };
   const lists = {};
   const list = (page, name, title) => {
     if (title) pages[page].append(el("h2", tr(title)));
@@ -82,7 +88,7 @@ export function openSpace(path, mode, reading, name) {
 
   const taskForm = el("form");
   if (!reading) {
-    // Home: add a task and park a distraction
+    // Add a task and park a distraction
     const taskText = input(tr("A task for today"), 200);
     const goalPick = el("select");
     lists.goalPick = goalPick;
@@ -101,6 +107,11 @@ export function openSpace(path, mode, reading, name) {
   let family = {};
   let exams = [];
   let plan = null;
+  // A child gets what the parent ticked, out of what the parent has
+  const steps = () => stepsShown(allowed, mode === "adult" ? null : family.steps);
+  // Birthday typed when registering counts until it is changed in the app
+  const born = () => (family.birthday === undefined ? birthday : family.birthday);
+  const own = () => ({ ...family, birthday: born() });
   let closeGoals = () => {};
   const view = { period: "week", mood: "", extra: "", optionsOpen: false };
   const home = el("div");
@@ -108,33 +119,26 @@ export function openSpace(path, mode, reading, name) {
   const progress = el("div");
   const calm = () => openCalm(mode === "kids", () => habits.update(today(), { calm: true }));
   const big = () => optionsOf(family, mode).big;
-  // "View my goals": marks after the last goal. With no goal yet, go and add one
+  // "View my goals": marks after the last goal
   function viewGoals() {
     const active = data.goals.filter((g) => !g.done).sort((a, b) => b.createdAt - a.createdAt);
-    if (!active.length) return tab("goals");
-    closeGoals = openGoalsView(box, active, { big: big() }, () => habits.update(today(), { goals: true }));
+    if (active.length) closeGoals = openGoalsView(box, active, { big: big(), tasks: data.tasks }, () => habits.update(today(), { goals: true }));
   }
-  const tab = (key) => { document.querySelector(`nav button[data-tab="${key}"]`).click(); scrollTo(0, 0); };
+  // Each step of the day opens its own window
   function go(key) {
-    if (key === "goals") viewGoals();
-    else if (key === "calm") calm();
-    else if (key === "diary") tab("journal");
-    else if (key === "ikigai") habits.openRule();
-    else if (key === "habits") habits.show();
-    else taskForm.scrollIntoView();
+    if (key === "calm") return calm();
+    open(key === "diary" ? "journal" : key);
+    if (key === "goals" && !(days[today()] || {}).goals) viewGoals();
+    if (key === "ikigai") habits.openRule();
   }
-  const goalsButton = button(tr("🎯 My goals"), viewGoals, "plain");
-  if (!reading) {
-    pages.home.append(home, mini, goalsButton, button(tr("🌿 Calm minute"), calm, "plain"));
-    pages.progress.append(button(tr("← Back to Home"), () => open("home"), "plain"));
-  }
+  if (!reading) pages.home.append(home, mini);
   pages.progress.append(progress);
   function drawProgress() {
-    const all = { days, tasks: data.tasks, journal: data.journal };
-    const ctx = { name, mode, reading, kids: mode === "kids", family, exams, plan, big: big(), view, redraw: drawProgress, actions };
+    const all = { days, tasks: data.tasks, journal: data.journal, steps: steps() };
+    const ctx = { name, mode, reading, kids: mode === "kids", family: own(), exams, plan, big: big(), view, redraw: drawProgress, actions };
     progress.replaceChildren(...progressPage(all, ctx));
     if (!reading) {
-      mini.replaceChildren(miniProgress(all, name, () => { open("progress"); scrollTo(0, 0); }, isBirthday(family.birthday)));
+      mini.replaceChildren(miniProgress(all, name, () => open("progress"), isBirthday(born())));
       home.replaceChildren(...homeCards(all, ctx), checklist({ ...all, goals: data.goals }, ctx, go));
     }
   }
@@ -143,14 +147,14 @@ export function openSpace(path, mode, reading, name) {
     saveFamily: (patch) => habits.saveFamily(patch),
     editExam: (exam) => examForm(box, exam, (value) => habits.saveExam(exam && exam.id, value)),
     deleteExam: (exam) => confirm(tr("Delete this?")) && habits.deleteExam(exam.id),
-    birthday: () => editBirthday(box, family.birthday, (birthday) => habits.saveFamily({ birthday })),
+    birthday: () => editBirthday(box, born(), (birthday) => habits.saveFamily({ birthday })),
     share: async (certificate) => {
       try {
-        const answer = await remind(box, { days, tasks: data.tasks, journal: data.journal, goals: data.goals }, { plan }, !reading);
+        const answer = await remind(box, { days, tasks: data.tasks, journal: data.journal, goals: data.goals, steps: steps() }, { plan }, !reading);
         if (answer === "do") { open("home"); document.getElementById("checklist").scrollIntoView(); }
         if (answer !== "share") return;
         if (!reading && mode !== "adult" && !(await parentAgrees(path[1]))) return;
-        const all = { days, tasks: data.tasks, journal: data.journal };
+        const all = { days, tasks: data.tasks, journal: data.journal, steps: steps() };
         const points = weekTotal(all);
         const start = new Date();
         start.setDate(start.getDate() - ((start.getDay() + 1) % 7));
@@ -161,15 +165,15 @@ export function openSpace(path, mode, reading, name) {
           data.goals.length && tr("Goals") + " ✓",
           exams.length && tr("Exam results") + " ✓"
         ].filter(Boolean).join(", ");
-        await openShare(box, { name: name || "Chiraku", level: grade(points), points, includes, certificate, birthday: isBirthday(family.birthday) });
+        await openShare(box, { name: name || "Chiraku", level: grade(points, steps()), points, includes, certificate, birthday: isBirthday(born()) });
       } catch (error) {
         fail(error);
       }
     }
   };
-  const habits = createHabits({ path, mode, reading, host: box, page: pages.home, journal: () => data.journal, onChange: (next, f, x, p) => { days = next; family = f; exams = x; plan = p; drawProgress(); } });
-  if (!reading) pages.home.append(el("h2", tr("Today")), taskForm);
-  list("home", "tasks", reading ? "Tasks" : "");
+  const habits = createHabits({ path, mode, reading, host: box, page: pages.habits, ikigaiPage: pages.ikigai, journal: () => data.journal, onChange: (next, f, x, p) => { days = next; family = f; exams = x; plan = p; drawProgress(); } });
+  if (!reading) pages.tasks.append(el("h2", tr("Today")), taskForm);
+  list("tasks", "tasks", reading ? "Tasks" : "");
   if (!reading) {
     const parkForm = el("form");
     const thought = input(tr("Something distracting you? Park it here"), 200);
@@ -185,16 +189,26 @@ export function openSpace(path, mode, reading, name) {
     };
     const parkBox = el("details", "", "card fold");
     parkBox.append(el("summary", tr("🅿️ Park it")), parkForm);
-    pages.home.append(parkBox);
+    pages.tasks.append(parkBox);
   }
-  list("home", "parked", reading ? "Parked" : "");
-  if (!reading) pages.home.querySelector(".fold").append(lists.parked);
+  list("tasks", "parked", reading ? "Parked" : "");
+  if (!reading) pages.tasks.querySelector(".fold").append(lists.parked);
 
-  // History of finished and deleted tasks
-  const open = (name) => Object.entries(pages).forEach(([key, page]) => { page.hidden = !reading && key !== name; });
+  // Windows. Home is the start; a parent reading sees everything on one page
+  const open = (name) => {
+    Object.entries(pages).forEach(([key, page]) => { page.hidden = !reading && key !== name; });
+    const windowed = !reading && name !== "home" && name !== "family";
+    document.body.classList.toggle("windowed", windowed);
+    // So the phone's Back button closes the window instead of leaving the app
+    if (windowed && !(history.state && history.state.chiraku)) history.pushState({ chiraku: true }, "");
+    scrollTo(0, 0);
+  };
+  const back = () => (history.state && history.state.chiraku ? history.back() : open("home"));
   if (!reading) {
-    pages.home.append(button(tr("🕘 Task history"), () => { open("history"); scrollTo(0, 0); }, "plain"));
-    pages.history.append(button(tr("← Back to Home"), () => open("home"), "plain"));
+    window.onpopstate = () => open("home");
+    // History of finished and deleted tasks
+    pages.tasks.append(button(tr("🕘 Task history"), () => open("history"), "plain"));
+    pages.history.append(button(tr("← Back to tasks"), () => open("tasks"), "plain"));
     // One look for every page
     const looks = el("div", "", "looks");
     const paint = () => [...looks.children].forEach((b, i) => {
@@ -214,7 +228,8 @@ export function openSpace(path, mode, reading, name) {
     page: pages.journal, memoryPage: reading ? null : pages.memories
   });
   if (!reading) {
-    pages.journal.append(button(tr("👨‍👩‍👧 Family memories"), () => { open("memories"); scrollTo(0, 0); }, "plain"));
+    pages.journal.append(button(tr("👨‍👩‍👧 Family memories"), () => open("memories"), "plain"));
+    ["progress", "habits", "ikigai", "tasks", "journal", "goals"].forEach((key) => pages[key].prepend(button(tr("← Back to Home"), back, "plain back")));
     pages.memories.prepend(button(tr("← Back to diary"), () => open("journal"), "plain"));
   }
 
@@ -225,19 +240,46 @@ export function openSpace(path, mode, reading, name) {
     const why = input(tr("Why does it matter to me?"), 200);
     const date = input("", 0, "date");
     const step = input(tr("My next small step"), 200);
+    const picker = picturePicker({}, () => title.value);
+    title.oninput = picker.draw;
     title.required = true;
     lists.goalForm = form;
-    form.append(title, why, el("label", tr("Target date")), date, step, el("button", tr("+ Add goal")));
+    form.append(title, why, el("label", tr("Target date")), date, step, picker.node, el("button", tr("+ Add goal")));
     form.onsubmit = (e) => {
       e.preventDefault();
       if (!title.value.trim()) return;
-      add("goals", { title: title.value.trim(), why: why.value.trim(), target: date.value, step: step.value.trim(), done: false });
+      add("goals", { title: title.value.trim(), why: why.value.trim(), target: date.value, step: step.value.trim(), done: false, ...picker.value() });
       form.reset();
+      picker.clear();
     };
     lists.goalFull = el("p", "", "note");
-    pages.goals.append(el("h2", tr("My goals")), lists.goalFull, form);
+    lists.viewGoals = button(tr("🎯 View my goals"), viewGoals);
+    pages.goals.append(el("h2", tr("My goals")), lists.viewGoals, lists.goalFull, form);
   }
   list("goals", "goals", reading ? "Goals" : "");
+  if (!reading) {
+    pages.goals.append(lists.goalFull, lists.goalForm); // your goals first, a new one below
+  }
+
+  // The colour, drawing or photo of an existing goal
+  function changePicture(goal) {
+    const shade = el("div", "", "shade");
+    const form = el("form");
+    const picker = picturePicker(goal, () => goal.title);
+    form.append(el("h3", goal.title), picker.node, el("button", tr("Save")), button(tr("Cancel"), () => shade.remove(), "plain"));
+    form.onsubmit = (e) => { e.preventDefault(); change("goals", goal.id, picker.value()); shade.remove(); };
+    shade.append(form);
+    box.append(shade);
+  }
+  // A small step moves the picture along its road
+  function smallStep(goal) {
+    if (!steps().includes("tasks")) return add("tasks", { text: goal.step || goal.title, goalId: goal.id, date: today(), done: true, doneAt: Date.now() });
+    open("tasks");
+    lists.goalPick.value = goal.id;
+    const text = taskForm.querySelector("input");
+    text.value = goal.step || "";
+    text.focus();
+  }
 
   function fill(name, items, empty, draw) {
     lists[name].replaceChildren();
@@ -307,16 +349,19 @@ export function openSpace(path, mode, reading, name) {
 
     const goals = [...data.goals].sort(newest);
     fill("goals", goals, "No goals yet.", (card, g) => {
-      card.append(el("h3", (g.done ? "🏆 " : "🎯 ") + g.title));
+      card.append(el("h3", (g.done ? "🏆 " : "🎯 ") + g.title), goalView(g, data.tasks));
       if (g.why) card.append(el("p", tr("Why: ") + g.why));
       if (g.target) card.append(el("p", tr("By: ") + g.target));
       if (g.step && !g.done) card.append(el("p", tr("Next step: ") + g.step));
       if (reading) return;
-      if (!g.done) card.append(button(tr("I did it!"), () => change("goals", g.id, { done: true })));
+      if (!g.done) card.append(
+        button(tr(steps().includes("tasks") ? "➕ Today's small step" : "✅ I did a small step"), () => smallStep(g)),
+        button(tr("I did it!"), () => change("goals", g.id, { done: true })));
       else card.append(button(tr("Reopen"), () => {
         if (data.goals.filter((x) => !x.done).length >= (mode === "kids" ? 1 : 3)) alert(tr("Finish a goal first."));
         else change("goals", g.id, { done: false });
       }));
+      card.append(button(tr("🎨 Picture"), () => changePicture(g), "plain"));
       card.append(button(tr("Edit"), () => editBox(box, "Edit goal", [
         { key: "title", label: "My goal", value: g.title, max: 100 },
         { key: "why", label: "Why it matters", value: g.why, max: 200 },
@@ -331,6 +376,7 @@ export function openSpace(path, mode, reading, name) {
 
     if (!reading) {
       const active = goals.filter((g) => !g.done);
+      lists.viewGoals.hidden = !active.length;
       const limit = mode === "kids" ? 1 : 3;
       lists.goalForm.hidden = active.length >= limit;
       lists.goalFull.hidden = active.length < limit;

@@ -6,13 +6,13 @@ import { ikigaiMarks } from "./ikigai.js";
 import { optionsOf, beatText, notesCard, parentCards, optionsCard } from "./encourage.js";
 import { examsCard } from "./exams.js";
 import { isBirthday } from "./birthday.js";
+import { mainMax } from "./steps.js";
 
-export const MAIN_MAX = 60; // 4-4-1 40, Ikigai 5, diary 5, calm minute 5, goals viewed 5
 const BONUS_MAX = 25;       // today's tasks, 5 each
 const JAR = 30;
 const won = (x) => x === "A" || x === "B";
 
-export function marks(date, { days, tasks, journal }) {
+export function marks(date, { days, tasks, journal, steps }) {
   const day = days[date] || {};
   const parts = {
     habits: Object.values(day.done || {}).filter(won).length * 10,
@@ -22,6 +22,7 @@ export function marks(date, { days, tasks, journal }) {
     goals: day.goals ? 5 : 0,
     bonus: Math.min(5, tasks.filter((t) => t.done && today(t.doneAt || t.createdAt) === date).length) * 5
   };
+  Object.keys(parts).forEach((key) => { if (steps && !steps.includes(key === "bonus" ? "tasks" : key)) parts[key] = 0; }); // hidden steps give nothing
   const main = parts.habits + parts.ikigai + parts.diary + parts.calm + parts.goals;
   return { ...parts, main, total: main + parts.bonus };
 }
@@ -52,7 +53,9 @@ export const BIRDS = [
   [360, "Chiraku", `<path d="M30 66L6 82l4-14-9-3 25-10z" fill="#fff"/><path d="M22 62q20-18 50-12q8-14 20-9q6 4 4 12q-10 22-38 22q-22 1-36-13z" fill="#fff"/>${eye(86, 49, 2.8)}${beak(95, 54, 3.5)}${wing(2, -6, 0.16, -4, "#fff")}${star(16, 18, 8)}${star(84, 18, 5)}`]
 ];
 
-export const grade = (points) => BIRDS.reduce((best, b, i) => (points >= b[0] ? i : best), 0);
+// With fewer steps there are fewer marks to win, so the bird needs fewer too
+export const needed = (i, steps) => Math.round(BIRDS[i][0] * mainMax(steps) / 60);
+export const grade = (points, steps) => BIRDS.reduce((best, b, i) => (points >= needed(i, steps) ? i : best), 0);
 
 // A party hat, placed on each bird's head
 const HATS = [[50, 37], [61, 27], [68, 30], [86, 41]];
@@ -69,10 +72,10 @@ export function bird(number, className, party) {
   return node;
 }
 
-function ring(value) {
+function ring(value, max) {
   const node = el("div", "", "ring");
-  node.style.setProperty("--part", Math.min(100, value / MAIN_MAX * 100) + "%");
-  node.append(el("span", value + "/" + MAIN_MAX));
+  node.style.setProperty("--part", Math.min(100, value / max * 100) + "%");
+  node.append(el("span", value + "/" + max));
   return node;
 }
 
@@ -94,8 +97,8 @@ export function miniProgress(data, name, open, party) {
   const points = weekTotal(data);
   const node = button("", open, "card mini");
   const text = el("span", "", "miniText");
-  text.append(el("strong", tr(BIRDS[grade(points)][1])), el("small", tr("This week: {n} marks", { n: points })), el("small", title(name) + " ›"));
-  node.append(bird(grade(points), "small", party), text, ring(now.main));
+  text.append(el("strong", tr(BIRDS[grade(points, data.steps)][1])), el("small", tr("This week: {n} marks", { n: points })), el("small", title(name) + " ›"));
+  node.append(bird(grade(points, data.steps), "small", party), text, ring(now.main, mainMax(data.steps)));
   return node;
 }
 
@@ -173,18 +176,20 @@ export function progressPage(data, ctx) {
   const options = optionsOf(family, mode);
   const start = weekStart(today());
   const points = weekTotal(data);
-  const level = grade(points);
+  const level = grade(points, data.steps);
+  const max = mainMax(data.steps);
+  const on = (key) => !data.steps || data.steps.includes(key);
   const nodes = [el("h2", title(ctx.name))];
 
   const head = el("div", "", "card center");
   head.append(bird(level, kids ? "huge" : "large", isBirthday(family.birthday)), el("h3", tr(BIRDS[level][1])), el("p", tr("This week: {n} marks", { n: points })));
   if (kids && points) head.append(el("p", tr("🎉 Well done, little bird!")));
   if (options.beat) { const beat = beatText(data); if (beat) head.append(el("p", beat, "note")); }
-  if (level < BIRDS.length - 1) head.append(el("small", tr("{n} more marks and your bird grows", { n: BIRDS[level + 1][0] - points })));
+  if (level < BIRDS.length - 1) head.append(el("small", tr("{n} more marks and your bird grows", { n: needed(level + 1, data.steps) - points })));
   const stages = el("div", "", "stages");
   BIRDS.forEach((b, i) => {
     const item = el("div", "", i === level ? "now" : "");
-    item.append(bird(i), el("small", tr(b[1])), el("small", b[0] + "+"));
+    item.append(bird(i), el("small", tr(b[1])), el("small", needed(i, data.steps) + "+"));
     stages.append(item);
   });
   head.append(stages, button(tr("📤 Share"), () => actions.share(false)));
@@ -194,10 +199,11 @@ export function progressPage(data, ctx) {
 
   const now = marks(today(), data);
   const todayCard = el("div", "", "card center");
-  todayCard.append(el("h3", tr("Today")), ring(now.main));
+  todayCard.append(el("h3", tr("Today")), ring(now.main, max));
   if (now.bonus) todayCard.append(el("p", tr("+ {n} bonus from tasks", { n: now.bonus })));
-  todayCard.append(line(tr("My 4–4–1"), now.habits, 40), line(tr("Ikigai"), now.ikigai, 5), line(tr("Diary"), now.diary, 5),
-    line(tr("Calm minute"), now.calm, 5), line(tr("Goals viewed"), now.goals, 5), line(tr("Tasks (bonus)"), now.bonus, BONUS_MAX, "bonus"));
+  [["habits", "My 4–4–1", 40], ["ikigai", "Ikigai", 5], ["diary", "Diary", 5], ["calm", "Calm minute", 5], ["goals", "Goals viewed", 5]]
+    .forEach(([key, label, of]) => { if (on(key)) todayCard.append(line(tr(label), now[key], of)); });
+  if (on("tasks")) todayCard.append(line(tr("Tasks (bonus)"), now.bonus, BONUS_MAX, "bonus"));
   nodes.push(todayCard, periodCard(data, view, redraw));
   if (options.note) { const notes = notesCard(data, start); if (notes) nodes.push(notes); }
 
@@ -207,7 +213,8 @@ export function progressPage(data, ctx) {
     const count = span(start, shift(start, 6)).filter((d) => won(((data.days[d] || {}).done || {})[p[0]])).length;
     areas.append(line(p[1] + " " + tr(kids ? p[3] : p[2]), count, 7, p[0]));
   });
-  nodes.push(areas, jar(data.days, kids));
+  if (on("habits")) nodes.push(areas);
+  nodes.push(jar(data.days, kids));
 
   if (options.exams) nodes.push(examsCard(ctx.exams, reading || mode === "adult", actions));
 
@@ -222,7 +229,7 @@ export function progressPage(data, ctx) {
     card.append(el("h3", tr("Past weeks")));
     past.forEach(([first, sum]) => {
       const row = el("div", "", "pastWeek");
-      row.append(bird(grade(sum), "tiny"), el("span", first), el("strong", String(sum)));
+      row.append(bird(grade(sum, data.steps), "tiny"), el("span", first), el("strong", String(sum)));
       card.append(row);
     });
     nodes.push(card);
@@ -234,6 +241,7 @@ export function progressPage(data, ctx) {
   const how = el("details", "", "card");
   how.append(el("summary", tr("How marks work")),
     el("p", tr("Main marks, 60 a day: 4–4–1 Plan A or B 10 each, Ikigai ½ for each rule, Diary 5, Calm minute 5, View my goals 5.")),
+    ...(max === 60 ? [] : [el("p", tr("Your steps add up to {n} marks a day, and the bird levels are adjusted to match.", { n: max }))]),
     el("p", tr("Bonus: 5 for each finished task, up to 25. A skip takes nothing away. A new week starts on Saturday.")));
   nodes.push(how);
   return nodes;

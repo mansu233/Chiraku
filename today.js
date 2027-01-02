@@ -4,6 +4,7 @@ import { el, button, today } from "./ui.js";
 import { PILLARS } from "./habits.js";
 import { ikigaiMarks, ticked } from "./ikigai.js";
 import { marks } from "./progress.js";
+import { goalView } from "./goalart.js";
 
 const SECONDS = 4; // each goal stays at least this long
 const EVENING = 18;
@@ -36,7 +37,7 @@ export function todayList(data, { plan }) {
     key: "tasks", picture: "✅", name: "Tasks (bonus)", left: 0, done: done > 0 && !open,
     status: done || open ? tr("{n} done, {m} left", { n: done, m: open }) : tr("No tasks yet")
   });
-  return rows;
+  return data.steps ? rows.filter((r) => data.steps.includes(r.key)) : rows;
 }
 
 const stillOpen = (rows) => rows.filter((r) => r.left > 0);
@@ -48,7 +49,7 @@ export function checklist(data, ctx, go) {
   card.id = "checklist";
   card.append(el("h3", tr("Today's steps")));
   if (!open.length) card.append(el("p", tr("🎉 All done today!"), "note"));
-  else if (new Date().getHours() >= EVENING) card.append(el("p", tr("🌙 {n} small steps left today", { n: open.length }), "note evening"));
+  else if (new Date().getHours() >= EVENING) card.append(el("p", tr(open.length === 1 ? "🌙 1 small step left today" : "🌙 {n} small steps left today", { n: open.length }), "note evening"));
   rows.forEach((row) => {
     const done = row.key === "tasks" ? row.done : !row.left;
     const item = button("", () => go(row.key), "step" + (done ? " done" : ""));
@@ -80,7 +81,7 @@ export function remind(host, data, ctx, mayDo) {
 }
 
 // One goal at a time, large. Marks come only after the last one
-export function openGoalsView(host, goals, { big }, onDone) {
+export function openGoalsView(host, goals, { big, tasks }, onDone) {
   const shade = el("div", "", "shade");
   const box = el("div", "", "card sheet center goalsView" + (big ? " big" : ""));
   const voice = window.speechSynthesis;
@@ -103,7 +104,7 @@ export function openGoalsView(host, goals, { big }, onDone) {
     clearInterval(timer);
     timer = setInterval(() => { left--; label(); if (left <= 0) clearInterval(timer); }, 1000);
     label();
-    box.replaceChildren(el("small", (at + 1) + " / " + goals.length), el("p", "🎯", "bigStar"), el("h2", goal.title, "goalTitle"));
+    box.replaceChildren(el("small", (at + 1) + " / " + goals.length), el("h2", goal.title, "goalTitle"), goalView(goal, tasks));
     if (goal.why) box.append(el("p", tr("Why: ") + goal.why));
     if (goal.step) box.append(el("p", tr("Next step: ") + goal.step));
     // Read aloud uses the phone's English voice

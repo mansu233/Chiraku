@@ -8,6 +8,7 @@ import { tr } from "./lang.js";
 import { openSpace, closeSpace, KINDS } from "./space.js";
 import { ask, newPin, savedPin, matches } from "./pin.js";
 import { bird, grade, weekTotal, shift, BIRDS } from "./progress.js";
+import { ALL, stepsShown, chooseSteps } from "./steps.js";
 import { el, button, today } from "./ui.js";
 import { isBirthday, birthdayFields, readBirthday, editBirthday, balloons } from "./birthday.js";
 import { optionsOf } from "./encourage.js";
@@ -24,6 +25,8 @@ let tab = "home";
 let showTab = null;
 let kids = [];
 let myName = "";
+let mySteps = ALL;      // what the admin lets me use
+let myBirthday = null;  // typed when registering
 let badges = [];  // watches for children's new diary entries
 
 // Remembers that this phone is in a child's space, so a refresh does not unlock it
@@ -147,6 +150,8 @@ function showPassword(show) {
 function setMode(register) {
   registering = register;
   $("nameBox").hidden = $("hint").hidden = !register;
+  $("regBirthdayBox").hidden = !register;
+  if (register) drawRegisterBirthday();
   $("forgot").hidden = register;
   $("loginTab").classList.toggle("picked", !register);
   $("registerTab").classList.toggle("picked", register);
@@ -166,6 +171,8 @@ $("authForm").onsubmit = (e) => {
   const email = $("email").value.trim();
   const password = $("password").value;
   if (registering && !$("name").value.trim()) return say(tr("Please type your name."));
+  const typed = registering ? readBirthday(valuesOf(regBirthday)) : {};
+  if (typed.problem) return say(tr(typed.problem));
   if (!email || !password) return say(tr("Please type your email and password."));
   say(tr(registering ? "Registering..." : "Logging in..."));
   const action = registering ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
@@ -196,7 +203,7 @@ function go(next) {
   view = next;
   const reading = !!(view && view.reading);
   $("back").hidden = !view;
-  $("nav").hidden = !approved || reading;
+  $("nav").hidden = !approved || !!view; // a child needs no bottom bar
   $("familyButton").hidden = !!view;
   $("childTools").hidden = !view || reading;
   $("viewTitle").textContent = !view ? "" : tr(reading ? "{name}'s entries" : "Hello, {name}!", { name: view.child.name });
@@ -206,7 +213,8 @@ function go(next) {
   closeSpace();
   if (approved) {
     const path = view ? ["users", me.uid, "children", view.id] : ["users", me.uid];
-    showTab = openSpace(path, view ? view.child.view : "adult", reading, view ? view.child.name : myName);
+    showTab = openSpace(path, view ? view.child.view : "adult", reading, view ? view.child.name : myName,
+      { allowed: mySteps, birthday: view ? undefined : myBirthday });
   }
   select("home");
 }
@@ -218,19 +226,21 @@ $("talk").onclick = () => {
 };
 
 onAuthStateChanged(auth, async (user) => {
-  ["profile", "children", "pending"].forEach(stop);
+  ["profile", "children", "pending", "members"].forEach(stop);
   stopBadges();
   closeSpace();
   me = user;
   document.body.classList.toggle("inside", !!user);
   approved = isAdmin = false;
+  mySteps = ALL;
+  myBirthday = null;
   view = null;
   kids = [];
   $("authForm").hidden = !!user;
   $("account").hidden = !user;
   $("nav").hidden = true;
   $("welcome").textContent = "";
-  ["children", "pending", "alerts"].forEach((id) => $(id).replaceChildren());
+  ["children", "pending", "alerts", "memberList"].forEach((id) => $(id).replaceChildren());
   $("pinBox").hidden = true;
   if (!user) { $("authForm").reset(); return setMode(false); }
 
@@ -239,7 +249,11 @@ onAuthStateChanged(auth, async (user) => {
     const ref = doc(db, "users", user.uid);
     if (!(await getDoc(ref)).exists()) {
       const name = $("name").value.trim() || user.email.split("@")[0];
-      await setDoc(ref, { name: name.slice(0, 60), email: user.email, role: "member", status: "pending" });
+      const profile = { name: name.slice(0, 60), email: user.email, role: "member", status: "pending" };
+      const born = registering && readBirthday(valuesOf(regBirthday)).birthday;
+      // Old Firebase rules do not know about birthdays, so register without it then
+      if (born) await setDoc(ref, { ...profile, birthday: born }).catch(() => setDoc(ref, profile));
+      else await setDoc(ref, profile);
     }
     let first = true;
     stops.profile = onSnapshot(ref, (snap) => {
@@ -256,6 +270,10 @@ onAuthStateChanged(auth, async (user) => {
 function showProfile(profile, changed) {
   say("");
   myName = profile.name;
+  const before = mySteps.join();
+  mySteps = profile.role === "admin" ? ALL : stepsShown(profile.steps);
+  if (before !== mySteps.join()) changed = true;
+  myBirthday = profile.birthday || null;
   approved = profile.status === "approved";
   isAdmin = approved && profile.role === "admin";
   if (approved) $("welcome").textContent = tr(isAdmin ? "Welcome, {name} (Admin)!" : "Welcome, {name}!", { name: profile.name });
@@ -266,7 +284,9 @@ function showProfile(profile, changed) {
   if (!approved) stop("children");
   else if (!stops.children) showChildren();
   if (isAdmin && !stops.pending) showPending();
-  if (!isAdmin) stop("pending");
+  if (isAdmin && !stops.members) showMembers();
+  if (!isAdmin) { stop("pending"); stop("members"); }
+  $("members").hidden = !isAdmin;
   $("admin").hidden = !isAdmin;
   if (changed) restore();
 }
@@ -294,11 +314,14 @@ async function removeChild(id, name) {
   }
 }
 
-// The optional birthday boxes on the "Add child" form
+// The optional birthday boxes on the "Add child" and "Register" forms
 let newBirthday = null;
-function drawBirthdayBoxes() {
-  const box = $("childBirthday");
-  newBirthday = {};
+let regBirthday = {};
+const valuesOf = (boxes) => Object.fromEntries(Object.entries(boxes).map(([k, n]) => [k, n.value.trim()]));
+const drawRegisterBirthday = () => { regBirthday = drawBirthdayBoxes("regBirthday"); };
+function drawBirthdayBoxes(where) {
+  const box = $(where);
+  const boxes = {};
   box.replaceChildren();
   for (const f of birthdayFields()) {
     let node;
@@ -313,8 +336,9 @@ function drawBirthdayBoxes() {
     const label = el("label", tr(f.label));
     label.append(node);
     box.append(label);
-    newBirthday[f.key] = node;
+    boxes[f.key] = node;
   }
+  return boxes;
 }
 
 // Birthday settings live with the child's other family settings
@@ -339,12 +363,12 @@ function birthdayNotice(id, name, family) {
 
 function showChildren() {
   const children = collection(db, "users", me.uid, "children");
-  drawBirthdayBoxes();
+  newBirthday = drawBirthdayBoxes("childBirthday");
   $("childForm").onsubmit = (e) => {
     e.preventDefault();
     const name = $("childName").value.trim();
     if (!name) return;
-    const { birthday, problem } = readBirthday(Object.fromEntries(Object.entries(newBirthday).map(([k, n]) => [k, n.value.trim()])));
+    const { birthday, problem } = readBirthday(valuesOf(newBirthday));
     if (problem) return alert(tr(problem));
     addDoc(children, { name, view: $("childView").value })
       .then((ref) => birthday && setDoc(familyRef(ref.id), { birthday })).catch(fail);
@@ -365,6 +389,8 @@ function showChildren() {
       const childCard = card(child.name + " (" + tr(child.view === "kids" ? "Kids" : "Juniors") + ")", [
         [tr("Open for {name}", { name: child.name }), () => openForChild(id, child)],
         [tr("Read entries"), () => go({ id, child, reading: true })],
+        [tr("👁️ Steps"), () => chooseSteps($("familyTab"), child.name, mySteps, stepsShown(mySteps, family.steps),
+          (steps) => saveFamily(id, family, { steps })), "plain"],
         [tr("🎂 Birthday"), () => editBirthday($("familyTab"), family.birthday, (birthday) => saveFamily(id, family, { birthday })), "plain"],
         [tr("Remove"), () => removeChild(id, child.name), "plain"]
       ]);
@@ -381,10 +407,12 @@ function showChildren() {
       const data = { days: {}, tasks: [], journal: [] };
       let family = {};
       const draw = () => {
+        data.steps = stepsShown(mySteps, family.steps);
         const points = weekTotal(data);
+        const level = grade(points, data.steps);
         const text = document.createElement("span");
-        text.textContent = tr(BIRDS[grade(points)][1]) + " · " + tr("This week: {n} marks", { n: points });
-        week.replaceChildren(bird(grade(points), "tiny", isBirthday(family.birthday)), text);
+        text.textContent = tr(BIRDS[level][1]) + " · " + tr("This week: {n} marks", { n: points });
+        week.replaceChildren(bird(level, "tiny", isBirthday(family.birthday)), text);
         party.replaceChildren(...birthdayNotice(id, child.name, family));
       };
       const watch = (kind, apply) => badges.push(onSnapshot(collection(db, "users", me.uid, "children", id, kind),
@@ -394,6 +422,24 @@ function showChildren() {
       watch("journal", (docs) => { data.journal = docs.map((d) => d.data()); });
       draw();
       $("children").append(childCard);
+    });
+  }, fail);
+}
+
+function showMembers() {
+  const approvedOnes = query(collection(db, "users"), where("status", "==", "approved"));
+  stops.members = onSnapshot(approvedOnes, (list) => {
+    const others = list.docs.filter((item) => item.data().role !== "admin");
+    $("memberList").replaceChildren();
+    if (!others.length) $("memberList").textContent = tr("No members yet.");
+    others.forEach((item) => {
+      const member = item.data();
+      const shown = stepsShown(member.steps);
+      $("memberList").append(card(member.name + " · " + tr("{n} of {m} steps", { n: shown.length, m: ALL.length }), [
+        [tr("👁️ Steps"), () => chooseSteps($("familyTab"), member.name, ALL, shown, (steps) =>
+          updateDoc(item.ref, { steps }).catch((error) => alert(tr(error.code === "permission-denied"
+            ? "Please publish the new Firebase rules first." : "Error: ") + (error.code === "permission-denied" ? "" : error.code || error.message)))), "plain"]
+      ]));
     });
   }, fail);
 }
